@@ -34,9 +34,9 @@ src/
 |---|---|
 | properties | `/buildings` · `/buildings/new` · `/buildings/[id]` · `/buildings/[id]/edit` · `/buildings/[id]/rooms/new` · `/rooms/[id]` · `/rooms/[id]/edit` |
 | customers | `/tenants` · `/tenants/new` · `/tenants/[id]` · `/tenants/[id]/edit` · `/contracts` · `/contracts/new?roomId=` · `/contracts/[id]` · `/contracts/[id]/checkout` |
-| billing | `/billing?buildingId=&period=` · `/billing/services?buildingId=` · `/billing/readings?buildingId=&period=` · `/invoices?buildingId=&period=&status=` · `/invoices/[id]` · `/invoices/[id]/print` · `/api/invoices/export?buildingId=&period=` |
+| billing | `/billing?buildingId=&period=` · `/billing/services?buildingId=` · `/billing/readings?buildingId=&period=` · `/invoices?buildingId=&period=&status=` · `/invoices/[id]` · `/print/invoices/[id]` (trang in, ngoài khung app: `src/app/print/invoices/[id]/page.tsx`) · `/api/invoices/export?buildingId=&period=` |
 | logbook | `/logbook?buildingId=&roomId=&category=&status=` · `/logbook/new?buildingId=&roomId=` · `/logbook/[id]` |
-| settings | `/settings` · `/settings/investors` · `/settings/investors/new` · `/settings/investors/[id]` · `/settings/users` · `/settings/users/new` · `/settings/users/[id]` |
+| settings | `/settings` · `/settings/investors` · `/settings/investors/new` · `/settings/investors/[id]` · `/settings/users` · `/settings/users/new` · `/settings/users/[id]` · `/settings/audit` |
 
 ## Hợp đồng module (plugin)
 Mỗi module khai báo `src/modules/<id>/manifest.ts` (type `ModuleManifest` trong `core/modules.ts`):
@@ -87,7 +87,8 @@ export async function createX(_prev: ActionResult, fd: FormData): Promise<Action
   redirect(`/x/${id}`);
 }
 ```
-**Page:** `export default async function Page(props: PageProps<"/rooms/[id]">) { const user = await requirePermission("room.view"); const { id } = await props.params; ... }`
+**Page:** `export default async function Page(props: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) { const user = await requirePermission("room.view"); const { id } = await props.params; ... }`
+(Khai báo kiểu props thủ công như trên — KHÔNG dùng `PageProps<...>` cho route mới vì cần chạy `next typegen`, dễ xung đột khi nhiều người làm song song. Route handler: `ctx: { params: Promise<{ id: string }> }`.)
 **Form client:** `"use client"` + `useActionState(action, null)` + `<FormMessage state={state}/>` + `<SubmitButton>` + `fieldError(state, "name")`.
 
 ## Nghiệp vụ hóa đơn (quy ước)
