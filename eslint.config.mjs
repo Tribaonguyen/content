@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // App riêng, có cấu hình lint riêng
+    "rental-hub/**",
   ]),
 ]);
 

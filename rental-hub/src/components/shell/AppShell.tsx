@@ -1,0 +1,126 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import { LogOut, Menu, X, Home } from "lucide-react";
+import { ICONS, type IconName } from "@/components/icons";
+import { cn } from "@/components/ui/cn";
+
+export type ShellNavItem = { href: string; label: string; icon: IconName; mobile?: boolean };
+
+function isActive(pathname: string, href: string) {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(href + "/");
+}
+
+export function AppShell({
+  appName, user, nav, logoutAction, children,
+}: {
+  appName: string;
+  user: { name: string; roleLabel: string };
+  nav: ShellNavItem[];
+  logoutAction: () => Promise<void>;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const items: ShellNavItem[] = [{ href: "/", label: "Tổng quan", icon: "dashboard", mobile: true }, ...nav];
+  const mobileItems = items.filter((i) => i.mobile).slice(0, 5);
+
+  const NavList = ({ onNavigate }: { onNavigate?: () => void }) => (
+    <nav className="space-y-1">
+      {items.map((it) => {
+        const Icon = ICONS[it.icon];
+        const active = isActive(pathname, it.href);
+        return (
+          <Link
+            key={it.href}
+            href={it.href}
+            onClick={onNavigate}
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              active ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+            )}
+          >
+            <Icon className="size-5 shrink-0" />
+            {it.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
+  const UserBox = () => (
+    <div className="border-t border-slate-200 p-3">
+      <div className="mb-2 px-1">
+        <p className="truncate text-sm font-semibold text-slate-900">{user.name}</p>
+        <p className="truncate text-xs text-slate-500">{user.roleLabel}</p>
+      </div>
+      <form action={logoutAction}>
+        <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">
+          <LogOut className="size-4" /> Đăng xuất
+        </button>
+      </form>
+    </div>
+  );
+
+  return (
+    <div className="min-h-dvh bg-slate-50">
+      {/* Sidebar desktop */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200 bg-white lg:flex">
+        <Link href="/" className="flex h-16 items-center gap-2 border-b border-slate-200 px-5">
+          <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white"><Home className="size-4" /></span>
+          <span className="text-base font-bold text-slate-900">{appName}</span>
+        </Link>
+        <div className="flex-1 overflow-y-auto p-3"><NavList /></div>
+        <UserBox />
+      </aside>
+
+      {/* Top bar mobile */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur lg:hidden">
+        <Link href="/" className="flex items-center gap-2">
+          <span className="grid size-7 place-items-center rounded-lg bg-brand-600 text-white"><Home className="size-4" /></span>
+          <span className="font-bold text-slate-900">{appName}</span>
+        </Link>
+        <button aria-label="Mở menu" onClick={() => setOpen(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100">
+          <Menu className="size-5" />
+        </button>
+      </header>
+
+      {/* Drawer mobile */}
+      {open && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
+          <div className="absolute inset-y-0 right-0 flex w-72 max-w-[85%] flex-col bg-white shadow-xl">
+            <div className="flex h-14 items-center justify-between border-b border-slate-200 px-4">
+              <span className="font-semibold">Menu</span>
+              <button aria-label="Đóng menu" onClick={() => setOpen(false)} className="rounded-lg p-2 hover:bg-slate-100"><X className="size-5" /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3"><NavList onNavigate={() => setOpen(false)} /></div>
+            <UserBox />
+          </div>
+        </div>
+      )}
+
+      <main className="px-4 pb-24 pt-4 sm:px-6 lg:ml-64 lg:px-8 lg:pb-10 lg:pt-8">
+        <div className="mx-auto max-w-7xl">{children}</div>
+      </main>
+
+      {/* Bottom nav mobile */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        style={{ gridTemplateColumns: `repeat(${mobileItems.length}, minmax(0, 1fr))` }}>
+        {mobileItems.map((it) => {
+          const Icon = ICONS[it.icon];
+          const active = isActive(pathname, it.href);
+          return (
+            <Link key={it.href} href={it.href}
+              className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-brand-700" : "text-slate-500")}>
+              <Icon className="size-5" />
+              <span className="max-w-full truncate px-1">{it.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
