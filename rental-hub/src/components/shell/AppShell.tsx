@@ -6,7 +6,7 @@ import { LogOut, Menu, X, Home } from "lucide-react";
 import { ICONS, type IconName } from "@/components/icons";
 import { cn } from "@/components/ui/cn";
 
-export type ShellNavItem = { href: string; label: string; icon: IconName; mobile?: boolean };
+export type ShellNavItem = { href: string; label: string; icon: IconName };
 
 function matches(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -18,8 +18,8 @@ function activeHref(pathname: string, items: ShellNavItem[]) {
   return items.filter((i) => matches(pathname, i.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }
 
-function NavList({ items, pathname, onNavigate }: { items: ShellNavItem[]; pathname: string; onNavigate?: () => void }) {
-  const current = activeHref(pathname, items);
+function NavList({ items, pathname, onNavigate, all }: { items: ShellNavItem[]; pathname: string; onNavigate?: () => void; all: ShellNavItem[] }) {
+  const current = activeHref(pathname, all);
   return (
     <nav className="space-y-1">
       {items.map((it) => {
@@ -60,19 +60,34 @@ function UserBox({ user, logoutAction }: { user: { name: string; roleLabel: stri
   );
 }
 
+/** Menu theo persona: `tabs` = mục chính (thanh dưới điện thoại), `more` = nhóm "Thêm" (chỉ admin/quản lý/kế toán). */
 export function AppShell({
-  appName, user, nav, logoutAction, children,
+  appName, user, persona, tabs, more, logoutAction, children,
 }: {
   appName: string;
   user: { name: string; roleLabel: string };
-  nav: ShellNavItem[];
+  persona: string;
+  tabs: ShellNavItem[];
+  more: ShellNavItem[];
   logoutAction: () => Promise<void>;
   children: ReactNode;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const items: ShellNavItem[] = [{ href: "/", label: "Tổng quan", icon: "dashboard", mobile: true }, ...nav];
-  const mobileItems = items.filter((i) => i.mobile).slice(0, 5);
+  const items: ShellNavItem[] = [...tabs, ...more];
+  const mobileItems = tabs.slice(0, 5);
+  const Sidebar = ({ onNavigate }: { onNavigate?: () => void }) => (
+    <>
+      <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{persona}</p>
+      <NavList items={tabs} pathname={pathname} onNavigate={onNavigate} all={items} />
+      {more.length > 0 && (
+        <>
+          <p className="px-3 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Thêm</p>
+          <NavList items={more} pathname={pathname} onNavigate={onNavigate} all={items} />
+        </>
+      )}
+    </>
+  );
 
   return (
     <div className="min-h-dvh bg-slate-50">
@@ -82,7 +97,7 @@ export function AppShell({
           <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white"><Home className="size-4" /></span>
           <span className="text-base font-bold text-slate-900">{appName}</span>
         </Link>
-        <div className="flex-1 overflow-y-auto p-3"><NavList items={items} pathname={pathname} /></div>
+        <div className="flex-1 overflow-y-auto p-3"><Sidebar /></div>
         <UserBox user={user} logoutAction={logoutAction} />
       </aside>
 
@@ -106,7 +121,7 @@ export function AppShell({
               <span className="font-semibold">Menu</span>
               <button aria-label="Đóng menu" onClick={() => setOpen(false)} className="rounded-lg p-2 hover:bg-slate-100"><X className="size-5" /></button>
             </div>
-            <div className="flex-1 overflow-y-auto p-3"><NavList items={items} pathname={pathname} onNavigate={() => setOpen(false)} /></div>
+            <div className="flex-1 overflow-y-auto p-3"><Sidebar onNavigate={() => setOpen(false)} /></div>
             <UserBox user={user} logoutAction={logoutAction} />
           </div>
         </div>
@@ -121,11 +136,11 @@ export function AppShell({
         style={{ gridTemplateColumns: `repeat(${mobileItems.length}, minmax(0, 1fr))` }}>
         {mobileItems.map((it) => {
           const Icon = ICONS[it.icon];
-          const active = it.href === activeHref(pathname, mobileItems) || (it.href !== "/" && matches(pathname, it.href) && !mobileItems.some((m) => m.href !== it.href && m.href.length > it.href.length && matches(pathname, m.href)));
+          const active = it.href === activeHref(pathname, mobileItems);
           return (
             <Link key={it.href} href={it.href}
-              className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-brand-700" : "text-slate-500")}>
-              <Icon className="size-5" />
+              className={cn("flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold", active ? "text-brand-700" : "text-slate-500")}>
+              <Icon className={cn("size-6", active && "stroke-[2.4]")} />
               <span className="max-w-full truncate px-1">{it.label}</span>
             </Link>
           );

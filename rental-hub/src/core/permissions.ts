@@ -24,7 +24,8 @@ export type Permission = (typeof PERMISSIONS)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
   admin: "Quản trị hệ thống",
-  investor: "Chủ đầu tư",
+  owner: "Chủ nhà",
+  investor: "Nhà đầu tư",
   manager: "Quản lý tòa nhà",
   accountant: "Kế toán",
   technician: "Kỹ thuật",
@@ -35,10 +36,19 @@ const ALL = [...PERMISSIONS];
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   admin: ALL,
+  // CHỦ NHÀ: phòng trống · hư hỏng/sự cố · khách vào/ra · chỉ số & bill hàng tháng — CHỈ trong tòa của mình.
+  owner: [
+    "building.view", "room.view", "room.manage",
+    "tenant.view", "tenant.view_sensitive", "tenant.manage",
+    "contract.view", "contract.manage", "reading.record",
+    "invoice.view", "invoice.manage", "payment.record",
+    "logbook.view", "logbook.write", "logbook.resolve",
+  ],
+  // NHÀ ĐẦU TƯ: kế hoạch đầu tư, chi phí, hoàn vốn, dòng tiền (+ xem số liệu vận hành để so kế hoạch vs thực tế). Không sửa dữ liệu vận hành.
   investor: [
     "building.view", "room.view", "tenant.view", "contract.view",
     "invoice.view", "logbook.view",
-    "market.view", "investment.view",
+    "market.view", "investment.view", "investment.manage",
   ],
   manager: [
     "building.view", "building.manage", "room.view", "room.manage",

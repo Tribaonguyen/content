@@ -48,4 +48,5 @@ export const DEMO = {
   sales2: "sales2@demo.vn",
   investorAP: "cdt.anphat@demo.vn",
   investorBM: "cdt.binhminh@demo.vn",
+  ownerBM: "chunha.binhminh@demo.vn",
 } as const;

@@ -50,7 +50,7 @@ export const ROOM_FEATURES = {
 } as const;
 
 export const ROLE_TONE: Record<Role, Tone> = {
-  admin: "purple", investor: "teal", manager: "blue", accountant: "amber", technician: "orange", sales: "green",
+  admin: "purple", owner: "teal", investor: "blue", manager: "blue", accountant: "amber", technician: "orange", sales: "green",
 };
 
 export const CONTRACT_STATUS: Record<ContractStatus, { label: string; tone: Tone }> = {

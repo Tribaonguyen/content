@@ -56,7 +56,8 @@ export const PERMISSION_GROUPS: { label: string; permissions: Permission[] }[] =
 /** Mô tả ngắn quyền của từng vai trò (hiện khi chọn vai trò). */
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   admin: "Toàn quyền trên mọi chủ đầu tư và tòa nhà; quản lý tài khoản, phân quyền, chủ đầu tư.",
-  investor: "Chỉ XEM tòa, phòng, khách thuê, hợp đồng, hóa đơn, nhật ký, kế hoạch đầu tư thuộc CĐT của mình; xem giá thị trường. Không sửa được dữ liệu.",
+  owner: "Chủ nhà: xem phòng trống, báo & xử lý hư hỏng, nhận khách vào/ra, ghi chỉ số, lập bill và thu tiền hàng tháng — chỉ trong tòa của mình. Không thấy sale, nguồn ngoài, đầu tư.",
+  investor: "Nhà đầu tư: lập & theo dõi kế hoạch đầu tư (chi phí, hoàn vốn, dòng tiền), so kế hoạch với thực tế vận hành; xem giá thị trường. Chỉ XEM số liệu vận hành, không sửa.",
   manager: "Vận hành tòa: phòng, khách thuê, hợp đồng & cọc, chỉ số, hóa đơn, thu tiền, nhật ký sự cố; quản lý đội sale, nguồn nhà ngoài; xem kế hoạch đầu tư.",
   accountant: "Lập/phát hành hóa đơn, ghi nhận thu tiền; xem khách thuê (kể cả thông tin nhạy cảm), hợp đồng, chốt phòng & hoa hồng.",
   technician: "Ghi chỉ số điện nước; ghi và xử lý nhật ký sự cố, bảo trì.",
@@ -165,7 +166,7 @@ export function generatePassword(length = 12): string {
 export type ScopeIds = { investorIds: string[]; buildingIds: string[] };
 
 export const SCOPE_REQUIRED_MSG = "Cần chọn ít nhất 1 chủ đầu tư hoặc tòa nhà";
-export const INVESTOR_ROLE_SCOPE_MSG = "Vai trò Chủ đầu tư chỉ được gán phạm vi theo chủ đầu tư, không chọn tòa lẻ.";
+export const INVESTOR_ROLE_SCOPE_MSG = "Vai trò Nhà đầu tư chỉ được gán phạm vi theo chủ đầu tư, không chọn tòa lẻ.";
 
 /** Luật phạm vi theo vai trò. Trả về thông báo lỗi hoặc null nếu hợp lệ. */
 export function scopeRuleError(role: Role, scope: ScopeIds): string | null {

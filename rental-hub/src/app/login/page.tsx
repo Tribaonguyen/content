@@ -11,8 +11,9 @@ const DEMO_ACCOUNTS = [
   ["quanly.anphat@demo.vn", "Quản lý tòa — CĐT An Phát"],
   ["ketoan@demo.vn", "Kế toán — tất cả CĐT"],
   ["kythuat@demo.vn", "Kỹ thuật — CĐT An Phát"],
-  ["cdt.anphat@demo.vn", "Chủ đầu tư An Phát (chỉ xem)"],
-  ["cdt.binhminh@demo.vn", "Chủ đầu tư Bình Minh (chỉ xem)"],
+  ["chunha.binhminh@demo.vn", "Chủ nhà — nhà trọ Bình Minh"],
+  ["sales@demo.vn", "Sale — phòng trống, giá, hoa hồng"],
+  ["cdt.anphat@demo.vn", "Nhà đầu tư — dự án, hoàn vốn, dòng tiền"],
 ];
 
 export default async function LoginPage(props: PageProps<"/login">) {

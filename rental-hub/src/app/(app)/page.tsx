@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { requireUser } from "@/core/auth/session";
 import { ROLE_LABELS } from "@/core/permissions";
+import { redirect } from "next/navigation";
+import { PERSONAS } from "@/core/personas";
 import { dashboardWidgetsFor } from "@/modules/registry";
 import { PageHeader, EmptyState } from "@/components/ui/Page";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
@@ -12,6 +14,8 @@ export const metadata = { title: "Tổng quan" };
 export default async function DashboardPage(props: PageProps<"/">) {
   const user = await requireUser();
   const sp = await props.searchParams;
+  const home = PERSONAS[user.role].home;
+  if (home !== "/" && !sp.denied) redirect(home);
   const widgets = dashboardWidgetsFor(user);
   return (
     <>

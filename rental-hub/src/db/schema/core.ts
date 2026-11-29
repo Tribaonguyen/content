@@ -7,8 +7,26 @@
  */
 import { sql } from "drizzle-orm";
 import {
-  pgTable, uuid, text, timestamp, bigint, integer, numeric, boolean, jsonb, index, uniqueIndex,
+  pgTable, uuid, text, timestamp, bigint, integer, numeric, boolean, jsonb, index, uniqueIndex, customType,
 } from "drizzle-orm/pg-core";
+
+/** Cột nhị phân (ảnh lưu thẳng trong CSDL khi không có object storage). */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/**
+ * CHÍNH SÁCH SALE của tòa (hiển thị ở "Bảng hàng" cho đội sale & tin đăng Zalo).
+ * Mọi trường đều là chữ tự do do quản lý nhập — sale đọc nguyên văn.
+ */
+export type SalesPolicy = {
+  fees?: { label: string; price: string }[]; // Điện 4.000đ/kWh, Nước 100.000đ/người...
+  amenities?: string[]; // Máy giặt chung, Thang máy, Camera...
+  furniture?: string[]; // Máy lạnh, Kệ bếp, Tủ quần áo...
+  deposit?: string; // "Cọc giữ phòng tối thiểu 2.000.000đ, bổ sung sau 3 ngày; cọc ký quỹ 1 tháng"
+  occupancy?: string; // "3 người/phòng · 2 xe/phòng"
+  rules?: string[]; // Không nuôi thú cưng, Không nấu bếp gas...
+  commissionTiers?: { term: string; pct: number }[]; // [{term:"6 tháng",pct:50},{term:"12 tháng",pct:80}]
+  note?: string; // ghi chú (vd: khách hủy cọc chia 50/50 chủ nhà & sale)
+};
 
 const now = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -49,6 +67,8 @@ export const buildings = pgTable("buildings", {
   allowDistribution: boolean("allow_distribution").notNull().default(true),
   salesCommissionPct: integer("sales_commission_pct"),
   salesNote: text("sales_note"),
+  salesPolicy: jsonb("sales_policy").$type<SalesPolicy>(), // chính sách sale (bảng hàng)
+  photoFolderUrl: text("photo_folder_url"), // link thư mục Google Drive ảnh tòa
   managerName: text("manager_name"),
   managerPhone: text("manager_phone"),
   note: text("note"),
@@ -78,6 +98,7 @@ export const rooms = pgTable("rooms", {
   availableFrom: text("available_from"), // YYYY-MM-DD — ngày trống dự kiến (khi status = notice)
   // Đặc điểm: { window: 'troi'|'gieng_troi'|'khong', balcony, furniture: 'full'|'co_ban'|'trong', kitchen, washer: 'rieng'|'chung'|'khong', pet, ev, foreigner, freeHours }
   features: jsonb("features").$type<Record<string, string | boolean | number | null>>().notNull().default({}),
+  photoFolderUrl: text("photo_folder_url"), // link thư mục Google Drive ảnh phòng
   note: text("note"),
   archivedAt: timestamp("archived_at", { withTimezone: true }),
   createdAt: now(),
@@ -87,7 +108,12 @@ export const rooms = pgTable("rooms", {
   index("rooms_status_idx").on(t.status),
 ]);
 
-export const ROLES = ["admin", "investor", "manager", "accountant", "technician", "sales"] as const;
+/**
+ * Vai trò. 4 vai chính theo nhu cầu: admin (tất cả) · owner = CHỦ NHÀ (phòng trống, hư hỏng, khách vào, bill tháng)
+ * · sales (phòng trống, giá, chính sách) · investor = NHÀ ĐẦU TƯ (đầu tư, chi phí, hoàn vốn, dòng tiền).
+ * manager/accountant/technician là nhân sự vận hành nội bộ.
+ */
+export const ROLES = ["admin", "owner", "investor", "manager", "accountant", "technician", "sales"] as const;
 export type Role = (typeof ROLES)[number];
 
 /** Người dùng hệ thống. */
@@ -99,6 +125,8 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   role: text("role").$type<Role>().notNull(),
   active: boolean("active").notNull().default(true),
+  /** Tài khoản được CẤP với mật khẩu tạm → bắt buộc đổi ở lần đăng nhập đầu. */
+  mustChangePassword: boolean("must_change_password").notNull().default(false),
   createdAt: now(),
 }, (t) => [uniqueIndex("users_email_uq").on(sql`lower(${t.email})`)]);
 
@@ -133,16 +161,26 @@ export const auditLogs = pgTable("audit_logs", {
   createdAt: now(),
 }, (t) => [index("audit_entity_idx").on(t.entityType, t.entityId)]);
 
-/** File đính kèm dùng chung (ảnh phòng, ảnh nhật ký, ảnh đồng hồ...). File nằm ở data/uploads. */
+/**
+ * File đính kèm dùng chung (ảnh phòng, ảnh tòa, ảnh nhật ký, ảnh đồng hồ...).
+ * storage: disk (data/uploads — chỉ máy local) | db (bytes nằm ở cột data — bền vững trên Vercel)
+ *        | blob (Vercel Blob, external_url) | drive (ảnh Google Drive, external_url + drive_file_id; không tốn dung lượng)
+ */
 export const attachments = pgTable("attachments", {
   id: uuid("id").primaryKey().defaultRandom(),
   entityType: text("entity_type").notNull(), // logbook_entry | room | meter_reading | contract
   entityId: uuid("entity_id").notNull(),
   buildingId: uuid("building_id").notNull().references(() => buildings.id),
   fileName: text("file_name").notNull(), // tên gốc
-  storagePath: text("storage_path").notNull(), // đường dẫn tương đối trong data/uploads
+  storagePath: text("storage_path"), // storage=disk: đường dẫn tương đối trong data/uploads
+  storage: text("storage").notNull().default("disk"),
+  data: bytea("data"), // storage=db
+  externalUrl: text("external_url"), // storage=blob|drive
+  driveFileId: text("drive_file_id"), // storage=drive
   mimeType: text("mime_type").notNull(),
   sizeBytes: integer("size_bytes").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0), // ảnh nhỏ nhất = ảnh bìa
+  caption: text("caption"),
   uploadedBy: uuid("uploaded_by").references(() => users.id),
   createdAt: now(),
 }, (t) => [index("attachments_entity_idx").on(t.entityType, t.entityId)]);

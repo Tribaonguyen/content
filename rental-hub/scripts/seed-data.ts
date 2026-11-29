@@ -108,6 +108,7 @@ export async function seedDemo(db: DB) {
   const sales2 = await mkUser("sales2@demo.vn", "Trần Thu Sương", "sales", [{ investorId: ap.id }, { investorId: bm.id }]);
   await mkUser("cdt.anphat@demo.vn", "Ông An Phát", "investor", [{ investorId: ap.id }]);
   await mkUser("cdt.binhminh@demo.vn", "Bà Bình Minh", "investor", [{ investorId: bm.id }]);
+  await mkUser("chunha.binhminh@demo.vn", "Cô Minh (Chủ nhà)", "owner", [{ investorId: bm.id }]);
 
   let roomCount = 0, contractCount = 0, invoiceCount = 0;
 
@@ -480,6 +481,15 @@ async function seedNewModulesIfMissing(db: DB) {
   if (!admin || !mgrAP || !sales1 || !ap) {
     console.log("CSDL có dữ liệu riêng (không phải bộ demo) — bỏ qua seed.");
     return;
+  }
+  // Vai Chủ nhà (bổ sung 11/2026)
+  if (!(await byEmail("chunha.binhminh@demo.vn"))) {
+    const [bm] = await db.select().from(s.investors).where(eq(s.investors.code, "BM")).limit(1);
+    if (bm) {
+      const [owner] = await db.insert(s.users).values({ email: "chunha.binhminh@demo.vn", name: "Cô Minh (Chủ nhà)", role: "owner", passwordHash: sales1.passwordHash, phone: "0900400500" }).returning();
+      await db.insert(s.userScopes).values({ userId: owner.id, investorId: bm.id });
+      console.log("+ Bổ sung tài khoản demo Chủ nhà.");
+    }
   }
   let sales2 = await byEmail("sales2@demo.vn");
   if (!sales2) {
