@@ -131,7 +131,7 @@ describe("Quy trình & hiển thị", () => {
   it("kiểm tra ảnh", () => {
     expect(validatePhotos([{ size: 1000, type: "image/jpeg" }])).toBeNull();
     expect(validatePhotos([{ size: 1000, type: "application/pdf" }])).toMatch(/Chỉ nhận ảnh/);
-    expect(validatePhotos([{ size: 9 * 1024 * 1024, type: "image/png" }])).toMatch(/8MB/);
+    expect(validatePhotos([{ size: 2 * 1024 * 1024, type: "image/png" }])).toMatch(/1,5MB/);
     expect(validatePhotos(Array.from({ length: 11 }, () => ({ size: 10, type: "image/png" })))).toMatch(/Tối đa/);
   });
 });

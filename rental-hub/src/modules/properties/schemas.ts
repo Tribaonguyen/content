@@ -6,6 +6,7 @@ import { z } from "zod";
 import { parseMoney } from "@/core/format";
 import { BANKS, PROPERTY_TYPES, ROOM_FEATURES, ROOM_TYPES } from "@/core/labels";
 import { BULK_MAX_FLOOR, BULK_MAX_ROOMS, FEATURE_KEYS, toBankAccountName } from "./logic";
+import { validateFolderUrl } from "@/modules/media/logic";
 
 const keysOf = (o: Record<string, unknown>) => Object.keys(o) as [string, ...string[]];
 
@@ -47,6 +48,32 @@ const checkbox = z
   .string()
   .optional()
   .transform((v) => v === "on" || v === "true" || v === "1");
+
+/**
+ * Link thư mục ảnh Google Drive (module media). Form gửi kèm `hasPhotoFolderUrl=1` để phân biệt
+ * "xóa trắng ô" (→ null) với "form không có ô này" (→ undefined = giữ nguyên).
+ */
+const photoFolderUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .optional()
+  .transform((v, ctx): string | undefined => {
+    if (!v) return undefined;
+    const r = validateFolderUrl(v);
+    if (!r.ok) {
+      ctx.addIssue({ code: "custom", message: r.error });
+      return z.NEVER;
+    }
+    return r.url;
+  });
+const photoFolderFields = { photoFolderUrl, hasPhotoFolderUrl: checkbox };
+
+/** Giá trị cột photoFolderUrl cần ghi (undefined = không đụng tới). */
+export function photoFolderValue(input: { photoFolderUrl?: string; hasPhotoFolderUrl?: boolean }): { photoFolderUrl?: string | null } {
+  if (!input.hasPhotoFolderUrl) return {};
+  return { photoFolderUrl: input.photoFolderUrl ?? null };
+}
 
 /* ============================== Tòa nhà ============================== */
 
@@ -95,6 +122,7 @@ export const buildingSchema = z.object({
     .optional()
     .transform((v) => v || null),
   note: optionalText(2000),
+  ...photoFolderFields,
 });
 export type BuildingInput = z.output<typeof buildingSchema>;
 
@@ -152,6 +180,7 @@ export const roomSchema = z
     ...roomFields,
     features: featuresSchema,
     note: optionalText(2000),
+    ...photoFolderFields,
   })
   .refine(floorPriceRule, floorPriceIssue);
 export type RoomInput = z.output<typeof roomSchema>;

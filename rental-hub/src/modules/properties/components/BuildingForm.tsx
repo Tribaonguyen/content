@@ -142,6 +142,10 @@ export function BuildingForm({
               <Field label="Ghi chú" htmlFor="note" error={err("note")} className="sm:col-span-2">
                 <Textarea id="note" name="note" defaultValue={v("note")} rows={3} />
               </Field>
+              <Field label="Link thư mục ảnh Google Drive" htmlFor="photoFolderUrl" error={err("photoFolderUrl")} hint="Thư mục chia sẻ “Bất kỳ ai có đường liên kết”. Dùng cho nút “Đồng bộ lại từ Drive” ở mục ảnh tòa." className="sm:col-span-2">
+                <input type="hidden" name="hasPhotoFolderUrl" value="1" />
+                <Input id="photoFolderUrl" name="photoFolderUrl" type="url" inputMode="url" defaultValue={v("photoFolderUrl")} placeholder="https://drive.google.com/drive/folders/..." />
+              </Field>
             </FormGrid>
           </CardBody>
         </Card>

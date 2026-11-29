@@ -30,6 +30,7 @@ export function buildingFormValues(b: Building): Record<string, string> {
     managerName: str(b.managerName),
     managerPhone: str(b.managerPhone),
     note: str(b.note),
+    photoFolderUrl: str(b.photoFolderUrl),
   };
   if (b.prorateRent) out.prorateRent = "on";
   return out;
@@ -50,6 +51,7 @@ export function roomFormValues(r: Room): Record<string, string> {
     depositAmount: money(r.depositAmount),
     maxOccupants: str(r.maxOccupants),
     note: str(r.note),
+    photoFolderUrl: str(r.photoFolderUrl),
   };
   for (const k of FEATURE_KEYS) {
     const v = r.features?.[k];

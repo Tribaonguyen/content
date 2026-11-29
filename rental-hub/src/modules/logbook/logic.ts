@@ -239,9 +239,9 @@ export function refLink(refType: string | null | undefined, refId: string | null
 
 export const MAX_PHOTOS_PER_UPLOAD = 10;
 export const MAX_PHOTOS_PER_ENTRY = 40;
-export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+export const MAX_PHOTO_BYTES = 1.5 * 1024 * 1024; // khớp giới hạn lưu ảnh (core/storage) — ảnh đã nén ở trình duyệt
 /** Tổng dung lượng 1 lần gửi (giới hạn body Server Action là 10MB). */
-export const MAX_UPLOAD_BYTES = 9.5 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // Vercel giới hạn ~4.5MB mỗi yêu cầu
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
 
 /** Kiểm tra danh sách ảnh trước khi lưu. Trả về thông báo lỗi hoặc null. */
@@ -250,10 +250,10 @@ export function validatePhotos(files: { size: number; type: string }[]): string 
   for (const f of files) {
     if (!PHOTO_TYPES.includes(f.type)) return "Chỉ nhận ảnh JPG, PNG, WEBP hoặc HEIC.";
     if (f.size <= 0) return "Có ảnh bị rỗng, vui lòng chọn lại.";
-    if (f.size > MAX_PHOTO_BYTES) return "Mỗi ảnh tối đa 8MB.";
+    if (f.size > MAX_PHOTO_BYTES) return "Mỗi ảnh tối đa 1,5MB sau khi nén.";
   }
   const total = files.reduce((a, f) => a + f.size, 0);
-  if (total > MAX_UPLOAD_BYTES) return "Tổng dung lượng ảnh quá lớn (tối đa ~9MB mỗi lần gửi). Hãy bớt ảnh hoặc gửi làm nhiều lần.";
+  if (total > MAX_UPLOAD_BYTES) return "Tổng dung lượng ảnh quá lớn (tối đa ~4MB mỗi lần gửi). Hãy bớt ảnh hoặc gửi làm nhiều lần.";
   return null;
 }
 

@@ -101,6 +101,10 @@ export function RoomForm({
             <Field label="Ghi chú" htmlFor="note" error={err("note")}>
               <Textarea id="note" name="note" defaultValue={v("note")} rows={3} placeholder="Hướng phòng, tình trạng nội thất, lưu ý khi dẫn khách..." />
             </Field>
+            <Field label="Link thư mục ảnh Google Drive" htmlFor="photoFolderUrl" error={err("photoFolderUrl")} hint="Thư mục chia sẻ “Bất kỳ ai có đường liên kết”. Dùng cho nút “Đồng bộ lại từ Drive” ở mục ảnh phòng.">
+              <input type="hidden" name="hasPhotoFolderUrl" value="1" />
+              <Input id="photoFolderUrl" name="photoFolderUrl" type="url" inputMode="url" defaultValue={v("photoFolderUrl")} placeholder="https://drive.google.com/drive/folders/..." />
+            </Field>
           </CardBody>
         </Card>
       </div>

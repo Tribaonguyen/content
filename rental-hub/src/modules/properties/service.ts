@@ -12,6 +12,7 @@ import { setRoomStatus } from "@/core/room-status";
 import { ROOM_STATUS } from "@/core/labels";
 import { checkManualStatusChange, generateRoomCodes, isUuid, mergeFeatures, splitExistingCodes } from "./logic";
 import type { BuildingInput, BulkRoomsInput, RoomInput, RoomStatusInput } from "./schemas";
+import { photoFolderValue } from "./schemas";
 
 /** Lỗi nghiệp vụ gắn với 1 ô nhập (vd trùng mã) — action hiển thị ngay dưới ô đó. */
 export class FieldError extends BusinessError {
@@ -93,6 +94,7 @@ const buildingValues = (input: BuildingInput) => ({
   managerName: input.managerName,
   managerPhone: input.managerPhone,
   note: input.note,
+  ...photoFolderValue(input),
 });
 
 export async function createBuildingService(user: SessionUser, input: BuildingInput): Promise<string> {
@@ -142,7 +144,7 @@ export async function updateBuildingService(user: SessionUser, id: string, input
 
 /* ============================== Phòng ============================== */
 
-const roomValues = (input: Omit<RoomInput, "code" | "floor" | "features" | "note">) => ({
+const roomValues = (input: Omit<RoomInput, "code" | "floor" | "features" | "note" | "photoFolderUrl" | "hasPhotoFolderUrl">) => ({
   roomType: input.roomType,
   areaM2: input.areaM2,
   listPrice: input.listPrice ?? 0,
@@ -167,6 +169,7 @@ export async function createRoomService(user: SessionUser, buildingId: string, i
         ...roomValues(input),
         features: input.features,
         note: input.note,
+        ...photoFolderValue(input),
         status: "vacant",
       }).returning({ id: rooms.id });
       await writeAudit({
@@ -193,6 +196,7 @@ export async function updateRoomService(user: SessionUser, roomId: string, input
     ...roomValues(input),
     features: mergeFeatures(before.features, input.features),
     note: input.note,
+    ...photoFolderValue(input),
   };
   const changes = diff(before, values);
   if (!Object.keys(changes).length) return;
