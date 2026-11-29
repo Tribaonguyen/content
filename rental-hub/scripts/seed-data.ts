@@ -68,7 +68,8 @@ function planRooms(floors: number, perFloor: number, kind: "chdv" | "tro", baseP
 export async function seedDemo(db: DB) {
   const existing = await db.select().from(s.users).limit(1);
   if (existing.length) {
-    console.log("CSDL đã có dữ liệu — bỏ qua seed. (Chạy npm run db:reset để làm lại từ đầu)");
+    // CSDL đã có dữ liệu giai đoạn 1 (vd đã deploy trước đó) → chỉ bổ sung dữ liệu demo của module mới nếu còn thiếu
+    await seedNewModulesIfMissing(db);
     return;
   }
 
@@ -462,4 +463,39 @@ async function seedSalesDemo(
   });
 
   return { partners: partners.length, listings: listings.length, leads: leadRows.length };
+}
+
+
+/**
+ * Bổ sung dữ liệu demo cho các module ra sau (Sale, Nguồn ngoài, Đầu tư) trên CSDL đã có sẵn dữ liệu giai đoạn 1.
+ * An toàn khi chạy nhiều lần: chỉ thêm khi bảng tương ứng còn trống / mã dự án chưa có.
+ */
+async function seedNewModulesIfMissing(db: DB) {
+  const { eq } = await import("drizzle-orm");
+  const byEmail = async (email: string) => (await db.select().from(s.users).where(eq(s.users.email, email)).limit(1))[0];
+  const admin = await byEmail("admin@demo.vn");
+  const mgrAP = await byEmail("quanly.anphat@demo.vn");
+  const sales1 = await byEmail("sales@demo.vn");
+  const [ap] = await db.select().from(s.investors).where(eq(s.investors.code, "AP")).limit(1);
+  if (!admin || !mgrAP || !sales1 || !ap) {
+    console.log("CSDL có dữ liệu riêng (không phải bộ demo) — bỏ qua seed.");
+    return;
+  }
+  let sales2 = await byEmail("sales2@demo.vn");
+  if (!sales2) {
+    [sales2] = await db.insert(s.users).values({ email: "sales2@demo.vn", name: "Trần Thu Sương", role: "sales", passwordHash: sales1.passwordHash, phone: "0900200300" }).returning();
+    const scopes = await db.select().from(s.userScopes).where(eq(s.userScopes.userId, sales1.id));
+    for (const sc of scopes) await db.insert(s.userScopes).values({ userId: sales2.id, investorId: sc.investorId, buildingId: sc.buildingId });
+  }
+  const partners = await db.select().from(s.externalPartners).limit(1);
+  if (!partners.length) {
+    const blds = await db.select().from(s.buildings);
+    const st = await seedSalesDemo(db, { blds, mgrAP, sales1, sales2, admin });
+    console.log(`✔ Bổ sung demo Sale: ${st.partners} đối tác · ${st.listings} tin · ${st.leads} khách tiềm năng`);
+  } else {
+    console.log("· Dữ liệu Sale/Nguồn ngoài đã có — bỏ qua.");
+  }
+  const { seedInvestmentDemo } = await import("../src/modules/investment/seed");
+  await seedInvestmentDemo(db, { adminId: admin.id, investorId: ap.id });
+  console.log("✔ Dữ liệu demo Kế hoạch đầu tư đã sẵn sàng.");
 }
