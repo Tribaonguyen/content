@@ -319,6 +319,8 @@ export async function seedDemo(db: DB) {
 
   // ===== Giai đoạn 2: chính sách sale của tòa, nguồn nhà ngoài, khách tiềm năng =====
   const stats2 = await seedSalesDemo(db, { blds, mgrAP, sales1, sales2, admin });
+  const { seedInvestmentDemo } = await import("../src/modules/investment/seed");
+  await seedInvestmentDemo(db, { adminId: admin.id, investorId: ap.id });
 
   console.log(`✔ Seed xong: 2 CĐT · ${blds.length} tòa · ${roomCount} phòng · ${contractCount} hợp đồng · ${invoiceCount} hóa đơn`);
   console.log(`  Sale: ${stats2.partners} đối tác nguồn ngoài · ${stats2.listings} tin · ${stats2.leads} khách tiềm năng`);

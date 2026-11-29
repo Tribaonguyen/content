@@ -1,4 +1,5 @@
 import type { ModuleManifest } from "@/core/modules";
+import { InvestmentWidget } from "./components/widget";
 
 /** Module KẾ HOẠCH ĐẦU TƯ — sở hữu: /investment/**, /print/investment/[id] */
 const manifest: ModuleManifest = {
@@ -10,6 +11,8 @@ const manifest: ModuleManifest = {
   ],
   roomSections: [],
   buildingSections: [],
-  dashboardWidgets: [],
+  dashboardWidgets: [
+    { id: "investment.projects", title: "Dự án đầu tư", order: 50, permission: "investment.view", Component: InvestmentWidget },
+  ],
 };
 export default manifest;
