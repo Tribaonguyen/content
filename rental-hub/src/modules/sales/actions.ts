@@ -13,8 +13,10 @@ import {
 } from "./service";
 import {
   LEAD_MULTI, activitySchema, addToCollectionSchema, assignSchema, cancelDealSchema, commissionSchema, dealSchema, formInput, holdSchema,
-  leadSchema, shareSchema, stageSchema, viewingResultSchema, viewingSchema,
+  leadSchema, policySchema, shareSchema, stageSchema, viewingResultSchema, viewingSchema,
 } from "./schemas";
+import { updateSalesPolicy } from "./board";
+import { HOLD_DEFAULT_HOURS } from "./logic";
 
 function fail(e: unknown): ActionResult<never> {
   if (e instanceof FieldBusinessError) return { ok: false, error: e.message, fieldErrors: e.fieldErrors };
@@ -239,4 +241,31 @@ export async function cancelDealAction(id: string, _prev: ActionResult, fd: Form
     return fail(e);
   }
   return done("Đã hủy chốt phòng.");
+}
+
+/* ============================== Bảng hàng ============================== */
+
+/** Lưu chính sách sale của tòa (quản lý tòa/admin — quyền building.manage). */
+export async function updateSalesPolicyAction(buildingId: string, _prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  try {
+    assertCan(user, "building.manage");
+    const policy = policySchema.parse(formInput(fd));
+    await updateSalesPolicy(user, buildingId, policy);
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/", "layout");
+  redirect(`/sales/board/${buildingId}?saved=1`);
+}
+
+/** Lock nhanh 1 phòng từ sơ đồ (giữ 2 giờ, chưa gắn khách). */
+export async function quickLockAction(itemRef: string): Promise<ActionResult> {
+  const user = await requireUser();
+  try {
+    await createHold(user, holdSchema.parse({ item: itemRef, hours: String(HOLD_DEFAULT_HOURS) }));
+  } catch (e) {
+    return fail(e);
+  }
+  return done(`Đã lock ${HOLD_DEFAULT_HOURS} giờ.`);
 }

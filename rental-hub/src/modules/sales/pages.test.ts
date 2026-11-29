@@ -57,11 +57,12 @@ beforeAll(async () => {
 }, 120_000);
 
 describe("Trang sale (nội bộ)", () => {
-  it("/sales: thống kê, lịch xem, pipeline, nút khách mới", async () => {
+  it("/sales (tab Khách): việc hôm nay, khách theo giai đoạn, nút khách mới, menu ⋯", async () => {
     session.user = sales;
     const out = html(await Dashboard(sp()));
-    expect(out).toContain("Pipeline khách");
-    expect(out).toContain("Khách mới tuần này");
+    expect(out).toContain("Khách theo giai đoạn");
+    expect(out).toContain("Việc hôm nay");
+    expect(out).toContain("/sales/deals");
     expect(out).toContain("Phạm Minh Khoa");
     expect(out).not.toContain("Nguyễn Hoàng Long"); // khách của sales2
     expect(out).toContain("/sales/leads/new");

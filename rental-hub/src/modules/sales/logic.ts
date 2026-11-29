@@ -439,3 +439,6 @@ export const isUuid = (s: unknown): s is string => typeof s === "string" && UUID
 
 /** Token link công khai: base64url ≥ 32 ký tự (24 byte). */
 export const isShareToken = (s: unknown): s is string => typeof s === "string" && /^[A-Za-z0-9_-]{32,128}$/.test(s);
+
+/* Bảng hàng (sơ đồ phòng, tin Zalo, chính sách) — xem board-logic.ts */
+export * from "./board-logic";

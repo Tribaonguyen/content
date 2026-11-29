@@ -25,6 +25,8 @@ import {
   isShareToken, isUuid, itemLockKey, retentionUntil, stageAfterViewing, type Stage, type Viewer,
 } from "./logic";
 import { toPublicItem, type PublicItem } from "./public-item";
+import { toPublicPolicy, type PublicPolicy } from "./board-logic";
+import { listPhotos, publicPhotoUrl } from "@/modules/media/public-api";
 import type { DealInput, HoldInput, LeadInput, PublicBookingInput, ShareInput, StageInput, ViewingInput, ViewingResultInput } from "./schemas";
 
 type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
@@ -529,8 +531,21 @@ export type PublicCollection =
       message: string | null;
       expiresAt: Date;
       sales: { name: string; phone: string | null };
-      items: { item: PublicItem; unavailable: boolean }[];
+      items: { item: PublicItem; unavailable: boolean; photos: PublicPhoto[]; policy: PublicPolicy | null }[];
     };
+
+/** Ảnh trên trang công khai: url qua route kiểm tra token (/s/<token>/photo/<id>); ảnh ngoài (Drive/Blob) dùng url gốc. */
+export type PublicPhoto = { id: string; url: string; caption: string | null };
+
+async function publicPhotosFor(token: string, it: InventoryItem): Promise<PublicPhoto[]> {
+  if (it.kind !== "room") return [];
+  const [own, bld] = await Promise.all([listPhotos("room", it.id), it.buildingId ? listPhotos("building", it.buildingId) : Promise.resolve([])]);
+  return [...own, ...bld].slice(0, 12).map((p) => ({
+    id: p.id,
+    url: /^https?:\/\//i.test(p.url) ? p.url : publicPhotoUrl(token, p.id),
+    caption: p.caption,
+  }));
+}
 
 async function collectionByToken(db: Conn, token: string) {
   if (!isShareToken(token)) return null;
@@ -572,11 +587,23 @@ export async function getPublicCollection(token: string, opts: Ctx & { countView
   if (listingIds.length) {
     for (const l of await db.select({ id: externalListings.id }).from(externalListings).where(and(inArray(externalListings.id, listingIds), inArray(externalListings.status, ["available", "soon"])))) open.add(`listing:${l.id}`);
   }
-  const out: { item: PublicItem; unavailable: boolean }[] = [];
+  // Chính sách công khai của tòa (danh sách trắng: phí, tiện ích, nội thất, cọc, số người, quy định — KHÔNG hoa hồng/ghi chú)
+  const bIds = [...new Set(inv.flatMap((it) => (it.kind === "room" && it.buildingId ? [it.buildingId] : [])))];
+  const policyOf = new Map<string, PublicPolicy | null>();
+  if (bIds.length) {
+    for (const b of await db.select({ id: buildings.id, policy: buildings.salesPolicy }).from(buildings).where(inArray(buildings.id, bIds))) {
+      policyOf.set(b.id, toPublicPolicy(b.policy));
+    }
+  }
+  const out: { item: PublicItem; unavailable: boolean; photos: PublicPhoto[]; policy: PublicPolicy | null }[] = [];
   for (const r of refs) {
     const it = byKey.get(`${r.kind}:${r.id}`);
     if (!it) continue;
-    out.push({ item: toPublicItem(it, r.shareItemId), unavailable: !open.has(it.key) });
+    out.push({
+      item: toPublicItem(it, r.shareItemId), unavailable: !open.has(it.key),
+      photos: await publicPhotosFor(token, it),
+      policy: it.kind === "room" && it.buildingId ? policyOf.get(it.buildingId) ?? null : null,
+    });
   }
   return {
     status: "ok", title: row.c.title, message: row.c.message, expiresAt: row.c.expiresAt,

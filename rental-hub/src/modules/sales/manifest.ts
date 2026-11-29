@@ -5,10 +5,11 @@ import { RoomSalesSection, SalesMonthWidget } from "./components/sections";
 const manifest: ModuleManifest = {
   id: "sales",
   name: "Sale phòng",
-  description: "Kho phòng bán, khách tiềm năng, gợi ý phòng, link gửi khách, lịch xem, giữ chỗ, chốt & hoa hồng",
+  description: "Bảng hàng (phòng trống theo tầng, chính sách, tin Zalo), kho phòng bán, khách tiềm năng, gợi ý phòng, link gửi khách, lịch xem, giữ chỗ, chốt & hoa hồng",
   nav: [
-    { href: "/sales", label: "Sale phòng", icon: "handshake", permission: "sales.view", order: 15, mobile: true },
-    { href: "/sales/inventory", label: "Kho phòng bán", icon: "store", permission: "sales.view", order: 16 },
+    // /sales/inventory ("Tìm nâng cao") vẫn còn — mở từ Bảng hàng, không nằm trong menu.
+    { href: "/sales/board", label: "Bảng hàng", icon: "store", permission: "sales.view", order: 15, mobile: true },
+    { href: "/sales", label: "Khách sale", icon: "handshake", permission: "sales.view", order: 16 },
     { href: "/sales/deals", label: "Chốt & hoa hồng", icon: "wallet", permission: "deal.view", order: 17 },
   ],
   roomSections: [

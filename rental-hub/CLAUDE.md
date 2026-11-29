@@ -40,8 +40,9 @@ src/
 | logbook | `/logbook?buildingId=&roomId=&category=&status=` · `/logbook/new?buildingId=&roomId=` · `/logbook/[id]` |
 | settings | `/settings` · `/settings/investors` · `/settings/investors/new` · `/settings/investors/[id]` · `/settings/users` · `/settings/users/new` · `/settings/users/[id]` · `/settings/audit` |
 | sources | `/sources` · `/sources/partners/new` · `/sources/partners/[id]` · `/sources/import?partnerId=` · `/sources/import/[batchId]` · `/sources/listings/[id]` · `/market` |
-| sales | `/sales` · `/sales/inventory` · `/sales/inventory/[kind]/[id]` (kind = room \| listing) · `/sales/leads` · `/sales/leads/new` · `/sales/leads/[id]` · `/sales/viewings` · `/sales/deals` · **`/s/[token]`** (trang CÔNG KHAI gửi khách, ngoài khung app: `src/app/s/[token]/page.tsx`, proxy cho qua) |
-| investment | `/investment` · `/investment/new` · `/investment/[id]` · `/investment/[id]/edit` · `/print/investment/[id]` (hồ sơ in/PDF, ngoài khung app) |
+| sales | `/sales/board` (Bảng hàng — trang chủ của sale) · `/sales/board/[buildingId]` · `/sales/board/[buildingId]/policy` · `/sales/board/nguon/[partnerId]?a=` · `/sales` · `/sales/inventory` · `/sales/inventory/[kind]/[id]` (kind = room \| listing) · `/sales/leads` · `/sales/leads/new` · `/sales/leads/[id]` · `/sales/viewings` · `/sales/deals` · **`/s/[token]`** (trang CÔNG KHAI gửi khách, ngoài khung app: `src/app/s/[token]/page.tsx`, proxy cho qua) |
+| media | khối ảnh qua roomSections/buildingSections · `/api/files/[id]` · `/s/[token]/photo/[id]` (ảnh công khai theo token) · API dùng chung `modules/media/public-api.ts` |
+| investment | `/investment` · `/investment/cashflow` · `/investment/new` · `/investment/[id]` · `/investment/[id]/edit` · `/print/investment/[id]` (hồ sơ in/PDF, ngoài khung app) |
 
 ## Hợp đồng module (plugin)
 Mỗi module khai báo `src/modules/<id>/manifest.ts` (type `ModuleManifest` trong `core/modules.ts`):

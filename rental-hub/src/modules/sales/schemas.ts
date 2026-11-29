@@ -6,7 +6,7 @@ import { parseMoney } from "@/core/format";
 import { LEAD_SOURCES, LOST_REASONS, REJECT_REASONS, ROOM_TYPES, TENANT_SEGMENTS, VIEWING_OUTCOME } from "@/core/labels";
 import {
   DEPOSIT_HOLDERS, FEATURE_CHIPS, HOLD_MAX_HOURS, PIPELINE_STAGES, SHARE_MAX_ITEMS, UUID_RE,
-  chipsToNeeds, isValidPhone, normalizePhone, parseItemRef, parseLocalDateTime,
+  chipsToNeeds, isValidPhone, normalizePhone, parseItemRef, parseLocalDateTime, parsePolicyForm,
 } from "./logic";
 
 const keysOf = (o: Record<string, unknown>) => Object.keys(o) as [string, ...string[]];
@@ -220,3 +220,15 @@ export const commissionSchema = z.object({
 });
 
 export const cancelDealSchema = z.object({ reason: reqText("lý do hủy", 3, 500) });
+
+/* ============================== Chính sách sale (bảng hàng) ============================== */
+
+const policyText = z.preprocess((v) => (typeof v === "string" ? v : ""), z.string().max(4000, "Quá dài"));
+/** Form chính sách: danh sách mỗi dòng 1 mục; phí "Tên | Giá"; hoa hồng "6 tháng | 50". */
+export const policySchema = z.object({
+  fees: policyText, amenities: policyText, furniture: policyText, deposit: policyText,
+  occupancy: policyText, rules: policyText, commission: policyText, note: policyText,
+}).superRefine((v, ctx) => {
+  const { errors } = parsePolicyForm(v);
+  for (const [k, msg] of Object.entries(errors)) ctx.addIssue({ code: "custom", path: [k], message: msg });
+}).transform((v) => parsePolicyForm(v).policy);

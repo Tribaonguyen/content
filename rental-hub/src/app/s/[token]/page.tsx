@@ -9,6 +9,7 @@ import { PROPERTY_TYPES, ROOM_TYPES } from "@/core/labels";
 import { getPublicCollection } from "@/modules/sales/service";
 import { describeFeatures, zaloLink } from "@/modules/sales/logic";
 import { PublicBookingForm } from "@/modules/sales/components/PublicBookingForm";
+import type { PublicPolicy } from "@/modules/sales/board-logic";
 
 export const metadata: Metadata = {
   title: "Phòng gửi bạn",
@@ -32,6 +33,31 @@ function ContactButtons({ phone, compact }: { phone: string | null; compact?: bo
       <a href={`tel:${phone}`} className={buttonClass("secondary", compact ? "md" : "lg", "w-full")}><Phone className="size-4" /> Gọi</a>
       {zalo && <a href={zalo} target="_blank" rel="noreferrer" className={buttonClass("secondary", compact ? "md" : "lg", "w-full border-blue-300 text-blue-700")}><MessageCircle className="size-4" /> Zalo</a>}
     </div>
+  );
+}
+
+/** Phí dịch vụ · nội thất · tiện ích · cọc · quy định (chỉ phần công khai — không hoa hồng/ghi chú nội bộ). */
+function PublicPolicyBox({ policy }: { policy: PublicPolicy }) {
+  const chips = (arr: string[] | undefined, cls = "bg-slate-100 text-slate-700") =>
+    arr?.length ? <div className="flex flex-wrap gap-1.5">{arr.map((x, i) => <span key={i} className={cn("rounded-full px-2.5 py-1 text-xs", cls)}>{x}</span>)}</div> : null;
+  return (
+    <details className="group rounded-xl bg-slate-50 px-3 py-2 text-sm ring-1 ring-slate-200">
+      <summary className="cursor-pointer list-none font-medium text-slate-700 [&::-webkit-details-marker]:hidden">
+        Phí dịch vụ, nội thất & quy định <span className="text-slate-400 group-open:hidden">▾</span>
+      </summary>
+      <div className="mt-2 space-y-2.5">
+        {policy.fees?.length ? (
+          <ul className="divide-y divide-slate-200/70">
+            {policy.fees.map((f, i) => <li key={i} className="flex justify-between gap-3 py-1"><span className="text-slate-600">{f.label}</span><b className="text-right text-slate-900">{f.price}</b></li>)}
+          </ul>
+        ) : null}
+        {chips(policy.furniture)}
+        {chips(policy.amenities, "bg-brand-50 text-brand-800")}
+        {policy.deposit && <p className="text-slate-700"><b>Cọc:</b> {policy.deposit}</p>}
+        {policy.occupancy && <p className="text-slate-700"><b>Số người:</b> {policy.occupancy}</p>}
+        {chips(policy.rules, "bg-red-50 text-red-700")}
+      </div>
+    </details>
   );
 }
 
@@ -95,7 +121,7 @@ export default async function PublicSharePage(props: { params: Promise<{ token: 
         <div className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">Các phòng trong danh sách đã được cho thuê. Liên hệ tư vấn để nhận phòng mới nhé!</div>
       ) : (
         <ul className="space-y-4">
-          {data.items.map(({ item, unavailable }, idx) => {
+          {data.items.map(({ item, unavailable, photos, policy }, idx) => {
             const features = describeFeatures(item.features);
             const soon = item.availableFrom && item.availableFrom > today;
             return (
@@ -104,6 +130,20 @@ export default async function PublicSharePage(props: { params: Promise<{ token: 
                   <span className="font-medium">Phòng {idx + 1} · {ROOM_TYPES[item.roomType] ?? item.roomType}</span>
                   <span>{PROPERTY_TYPES[item.propertyType] ?? item.propertyType}</span>
                 </div>
+                {photos.length > 0 ? (
+                  <div className="flex snap-x gap-1.5 overflow-x-auto bg-slate-100 p-1.5">
+                    {photos.map((p) => (
+                      <a key={p.id} href={p.url} target="_blank" rel="noreferrer nofollow" className="h-48 w-64 shrink-0 snap-start overflow-hidden rounded-xl bg-slate-200">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- ảnh qua link công khai có kiểm tra token */}
+                        <img src={p.url} alt={p.caption ?? `Ảnh phòng ${idx + 1}`} loading="lazy" className="size-full object-cover" />
+                      </a>
+                    ))}
+                  </div>
+                ) : !item.photosUrl ? (
+                  <div className="grid h-24 place-items-center bg-gradient-to-br from-brand-50 to-slate-100">
+                    <ImageIcon className="size-8 text-brand-200" />
+                  </div>
+                ) : null}
                 <div className="space-y-3 p-4">
                   <div className="flex flex-wrap items-end justify-between gap-2">
                     <p className="text-2xl font-bold tabular-nums text-brand-700">{formatVND(item.price)}<span className="text-sm font-normal text-slate-500">/tháng</span></p>
@@ -124,7 +164,8 @@ export default async function PublicSharePage(props: { params: Promise<{ token: 
                       {features.map((f) => <span key={f} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">{f}</span>)}
                     </div>
                   )}
-                  {item.serviceFeeNote && <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600"><b>Phí dịch vụ:</b> {item.serviceFeeNote}</p>}
+                  {item.serviceFeeNote && !policy?.fees?.length && <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600"><b>Phí dịch vụ:</b> {item.serviceFeeNote}</p>}
+                  {policy && <PublicPolicyBox policy={policy} />}
                   {item.photosUrl && (
                     <a href={item.photosUrl} target="_blank" rel="noreferrer nofollow" className={buttonClass("secondary", "md", "w-full")}>
                       <ImageIcon className="size-4" /> Xem ảnh phòng

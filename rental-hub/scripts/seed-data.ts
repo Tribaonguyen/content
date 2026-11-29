@@ -335,6 +335,44 @@ export async function seedDemo(db: DB) {
 // =====================================================================================
 // GIAI ĐOẠN 2 — Sale phòng & nguồn nhà ngoài (tên đối tác, địa chỉ, SĐT đều GIẢ LẬP)
 // =====================================================================================
+/** Chính sách sale (bảng hàng) GIẢ LẬP cho 3 tòa demo — kiểu bảng chính sách nhóm Zalo. */
+function demoSalesPolicy(code: string): s.SalesPolicy | null {
+  if (code === "TD01") {
+    return {
+      fees: [
+        { label: "Điện", price: "3.500đ/kWh" }, { label: "Nước", price: "20.000đ/m³" },
+        { label: "Xe máy", price: "Miễn phí 1 xe" }, { label: "Wifi + rác", price: "100.000đ/phòng" },
+      ],
+      amenities: ["Wi-Fi chung", "Camera an ninh", "Máy giặt chung", "Sân phơi"],
+      furniture: ["Máy lạnh", "Kệ bếp", "Giường", "Tủ quần áo"],
+      deposit: "Cọc 1 tháng tiền phòng · giữ phòng tối thiểu 1.000.000đ trong 3 ngày",
+      occupancy: "Tối đa 3 người/phòng · 2 xe/phòng",
+      rules: ["Không nuôi thú cưng", "Không nấu bếp gas", "Ưu tiên sinh viên"],
+      commissionTiers: [{ term: "6 tháng", pct: 30 }, { term: "12 tháng", pct: 50 }],
+      note: "Khách hủy cọc: chủ nhà giữ cọc, sale không nhận hoa hồng.",
+    };
+  }
+  if (code === "GV01" || code === "BT01") {
+    return {
+      fees: [
+        { label: "Điện", price: code === "BT01" ? "4.000đ/kWh" : "3.800đ/kWh" },
+        { label: "Nước", price: code === "BT01" ? "120.000đ/người" : "100.000đ/người" },
+        { label: "Xe máy", price: code === "BT01" ? "120.000đ/chiếc" : "100.000đ/chiếc" },
+        { label: "Wifi, rác, vệ sinh chung", price: code === "BT01" ? "200.000đ/phòng" : "150.000đ/phòng" },
+        { label: "Giặt chung", price: "50.000đ/người" },
+      ],
+      amenities: ["Thang máy", "Máy giặt chung", "Camera an ninh", "Wi-Fi chung", "Khóa vân tay"],
+      furniture: ["Máy lạnh", "Kệ bếp", "Kệ nhà tắm", "Máy nước nóng", "Tủ quần áo", "Thêm tủ lạnh +200k/tháng"],
+      deposit: "Cọc giữ phòng tối thiểu 2.000.000đ, bổ sung đủ sau 3 ngày · cọc ký quỹ 1 tháng tiền phòng",
+      occupancy: "Tối đa 3 người/phòng · 2 xe/phòng",
+      rules: ["Không nuôi thú cưng", "Không nấu bếp gas", "Khoan đục phải xin quản lý"],
+      commissionTiers: [{ term: "6 tháng", pct: 50 }, { term: "12 tháng", pct: 80 }],
+      note: "Khách hủy cọc: trừ tiền những ngày giữ phòng, còn lại chia 50/50 chủ nhà & sale.",
+    };
+  }
+  return null;
+}
+
 async function seedSalesDemo(
   db: DB,
   ctx: { blds: { id: string; code: string }[]; mgrAP: { id: string }; sales1: { id: string }; sales2: { id: string }; admin: { id: string } },
@@ -346,6 +384,7 @@ async function seedSalesDemo(
       salesNote: b.code === "TD01"
         ? "Cọc 1 tháng · ưu tiên sinh viên · không nuôi thú cưng"
         : "Cọc 1 tháng · HĐ tối thiểu 6 tháng · xem phòng 8h–21h, gọi quản lý trước 30 phút",
+      salesPolicy: demoSalesPolicy(b.code),
     }).where(eq(s.buildings.id, b.id));
   }
 
@@ -504,6 +543,14 @@ async function seedNewModulesIfMissing(db: DB) {
     console.log(`✔ Bổ sung demo Sale: ${st.partners} đối tác · ${st.listings} tin · ${st.leads} khách tiềm năng`);
   } else {
     console.log("· Dữ liệu Sale/Nguồn ngoài đã có — bỏ qua.");
+  }
+  // Bảng hàng (bổ sung 11/2026): tòa demo chưa có chính sách sale → điền chính sách giả lập
+  for (const b of await db.select({ id: s.buildings.id, code: s.buildings.code, policy: s.buildings.salesPolicy }).from(s.buildings)) {
+    const policy = demoSalesPolicy(b.code);
+    if (policy && !b.policy) {
+      await db.update(s.buildings).set({ salesPolicy: policy }).where(eq(s.buildings.id, b.id));
+      console.log(`+ Bổ sung chính sách sale demo cho tòa ${b.code}.`);
+    }
   }
   const { seedInvestmentDemo } = await import("../src/modules/investment/seed");
   await seedInvestmentDemo(db, { adminId: admin.id, investorId: ap.id });

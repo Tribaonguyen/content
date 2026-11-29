@@ -38,6 +38,7 @@ export default async function SalesInventoryPage(props: { searchParams: Promise<
   return (
     <>
       <PageHeader
+        back={{ href: "/sales/board", label: "Phòng trống" }}
         title="Kho phòng bán"
         description={`${items.length} phòng · ${internal} nội bộ · ${items.length - internal} nguồn ngoài`}
       />
