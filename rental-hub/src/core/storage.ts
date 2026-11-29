@@ -12,7 +12,10 @@ import { BusinessError } from "@/core/errors";
  * Hiện lưu ở ổ đĩa: data/uploads. Lên production: thay phần ghi/đọc bằng object storage (Supabase Storage/S3),
  * giữ nguyên API saveAttachment/getAttachmentFile.
  */
-const ROOT = () => process.env.UPLOAD_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "uploads");
+const ROOT = () =>
+  process.env.UPLOAD_DIR ??
+  // Vercel: ổ đĩa chỉ đọc, chỉ /tmp ghi được (ảnh KHÔNG bền vững — production cần object storage)
+  (process.env.VERCEL ? "/tmp/rentalhub-uploads" : path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "uploads"));
 const MAX_BYTES = 8 * 1024 * 1024;
 const ALLOWED: Record<string, string> = {
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "application/pdf": "pdf",

@@ -40,8 +40,9 @@ Mỗi module khai báo `manifest.ts` (menu + các khối gắn vào trang phòng
 1. **Vai trò → quyền thao tác** (`src/core/permissions.ts`).
 2. **Phạm vi dữ liệu → thấy chủ đầu tư/tòa nào** (`src/core/scope.ts`). Mọi truy vấn đều lọc theo phạm vi.
 
-## Lên production
-- CSDL: đổi PGlite → PostgreSQL (Supabase) trong `src/db/client.ts` (schema & truy vấn giữ nguyên).
+## Lên mạng
+Xem **[DEPLOY.md](./DEPLOY.md)** — Vercel + Neon Postgres, ~10 phút, miễn phí.
+- CSDL: có `DATABASE_URL` → tự dùng PostgreSQL thật; không có → PGlite nhúng (`src/db/client.ts`).
 - Ảnh: đổi ổ đĩa → object storage trong `src/core/storage.ts`.
 - Tắt danh sách tài khoản demo: `NEXT_PUBLIC_DEMO_MODE=false`.
 

@@ -7,7 +7,7 @@ Giao diện tiếng Việt, mobile-first (dùng trên điện thoại & máy tí
 - Next.js **16.2.3** App Router + React 19 + TypeScript strict + Tailwind v4. **Next 16 khác bản cũ** — đọc `node_modules/next/dist/docs/` khi nghi ngờ:
   - `params`, `searchParams`, `cookies()`, `headers()` đều **async** (phải `await`). Dùng type toàn cục `PageProps<"/route/[id]">`, `LayoutProps`, `RouteContext<"/api/x/[id]">` (sinh bởi `npx next typegen`).
   - `middleware` đã đổi tên thành `proxy` (src/proxy.ts). `revalidateTag` cần 2 tham số. Có `refresh()`, `updateTag()` trong next/cache.
-- CSDL: PostgreSQL qua **PGlite** (Postgres nhúng, data/pglite) + **Drizzle ORM**. Lên production đổi sang Postgres thật, giữ nguyên schema/query.
+- CSDL: **Drizzle ORM** trên PostgreSQL. Có `DATABASE_URL` → Postgres thật (postgres-js, Vercel/Neon); không có → **PGlite** nhúng (data/pglite). Migration + seed demo chạy lúc build (`vercel-build`).
 - Validate: **zod v4**. Icon: **lucide-react**. Test: **vitest**.
 
 ## Cấu trúc
