@@ -122,7 +122,8 @@ export async function createUser(actor: SessionUser, raw: unknown): Promise<{ id
     const id = await db.transaction(async (tx) => {
       const [u] = await tx
         .insert(users)
-        .values({ email: input.email, name: input.name, phone: input.phone, role: input.role, passwordHash, active: true })
+        // Tài khoản được CẤP: mật khẩu tạm → bắt buộc đổi ở lần đăng nhập đầu
+        .values({ email: input.email, name: input.name, phone: input.phone, role: input.role, passwordHash, active: true, mustChangePassword: true })
         .returning({ id: users.id });
       await writeScopes(tx, u.id, scope);
       await writeAudit({
@@ -131,6 +132,7 @@ export async function createUser(actor: SessionUser, raw: unknown): Promise<{ id
           email: input.email, name: input.name, role: input.role,
           scope: { investors: scope.investorCodes, buildings: scope.buildingCodes },
           password: input.passwordMode === "generate" ? "tự sinh" : "tự đặt",
+          mustChangePassword: true,
         },
       }, tx);
       return u.id;
@@ -209,11 +211,11 @@ export async function resetUserPassword(actor: SessionUser, userId: string): Pro
   const password = generatePassword();
   const passwordHash = await hashPassword(password);
   const revokedSessions = await db.transaction(async (tx) => {
-    await tx.update(users).set({ passwordHash }).where(eq(users.id, target.id));
+    await tx.update(users).set({ passwordHash, mustChangePassword: true }).where(eq(users.id, target.id));
     const n = (await tx.delete(sessions).where(eq(sessions.userId, target.id)).returning({ t: sessions.token })).length;
     await writeAudit({
       userId: actor.id, action: "user.password_reset", entityType: "user", entityId: target.id,
-      data: { email: target.email, revokedSessions: n },
+      data: { email: target.email, revokedSessions: n, mustChangePassword: true },
     }, tx);
     return n;
   });

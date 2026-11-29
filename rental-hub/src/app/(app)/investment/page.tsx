@@ -1,70 +1,57 @@
 import Link from "next/link";
-import { Building2, Plus, TrendingUp } from "lucide-react";
+import { Building2, ChartLine, Plus } from "lucide-react";
 import { can, requirePermission } from "@/core/auth/session";
-import { INVESTMENT_MODEL, INVESTMENT_STATUS } from "@/core/labels";
-import { Badge, LabelBadge } from "@/components/ui/Badge";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { INVESTMENT_STATUS } from "@/core/labels";
+import { LabelBadge } from "@/components/ui/Badge";
+import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Select } from "@/components/ui/Form";
 import { EmptyState, PageHeader } from "@/components/ui/Page";
+import { ProgressBar } from "@/components/ui/Stat";
 import { cn } from "@/components/ui/cn";
-import { listInvestorOptions, listProjects } from "@/modules/investment/queries";
-import { fmtMoneyShort, fmtPct, paybackTone } from "@/modules/investment/logic";
+import { listProjects, spentByProject } from "@/modules/investment/queries";
+import { fmtMoneyShort, paybackTone } from "@/modules/investment/logic";
 
-export const metadata = { title: "Kế hoạch đầu tư" };
+export const metadata = { title: "Dự án đầu tư" };
 
 type SP = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-
-function M({ label, value, tone }: { label: string; value: React.ReactNode; tone?: "good" | "warn" | "bad" }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-[11px] uppercase tracking-wide text-slate-500">{label}</p>
-      <p className={cn("truncate text-sm font-semibold tabular-nums", tone === "good" ? "text-emerald-700" : tone === "warn" ? "text-amber-700" : tone === "bad" ? "text-red-600" : "text-slate-900")}>{value}</p>
-    </div>
-  );
-}
 
 export default async function InvestmentListPage(props: { searchParams: Promise<SP> }) {
   const user = await requirePermission("investment.view");
   const sp = await props.searchParams;
   const status = first(sp.status);
   const investorId = first(sp.investorId);
-  const [projects, investorOpts] = await Promise.all([
-    listProjects(user, { status: status in INVESTMENT_STATUS ? status : undefined, investorId: investorId || undefined }),
-    listInvestorOptions(user),
-  ]);
+  const projects = await listProjects(user, { status: status in INVESTMENT_STATUS ? status : undefined, investorId: investorId || undefined });
+  const spent = await spentByProject(projects.map((p) => p.id));
   const canManage = can(user, "investment.manage");
+  const newButton = canManage && <ButtonLink href="/investment/new" size="lg"><Plus className="size-5" /> Dự án mới</ButtonLink>;
+
+  const chip = (value: string, label: string) => (
+    <Link key={value || "all"} href={value ? `/investment?status=${value}` : "/investment"}
+      className={cn("whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-inset",
+        status === value ? "bg-brand-600 text-white ring-brand-600" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50")}>
+      {label}
+    </Link>
+  );
 
   return (
     <>
       <PageHeader
-        title="Kế hoạch đầu tư"
-        description="Lập, so sánh và trình bày dự án Thuê nhà → Cải tạo → Cho thuê lại: vốn, dòng tiền, hoàn vốn, IRR, độ nhạy, chia lợi nhuận."
-        actions={canManage && <ButtonLink href="/investment/new"><Plus className="size-4" /> Lập dự án</ButtonLink>}
+        title="Dự án đầu tư"
+        primaryAction={newButton}
+        moreActions={[{ href: "/investment/cashflow", label: "Dòng tiền kế hoạch vs thực tế", icon: "chart" }]}
       />
-
-      <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
-        <Select name="status" defaultValue={status} aria-label="Lọc trạng thái" className="w-auto min-w-40">
-          <option value="">Mọi trạng thái</option>
-          {Object.entries(INVESTMENT_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-        </Select>
-        {investorOpts.length > 1 && (
-          <Select name="investorId" defaultValue={investorId} aria-label="Lọc chủ đầu tư" className="w-auto min-w-44">
-            <option value="">Mọi chủ đầu tư</option>
-            {investorOpts.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-          </Select>
-        )}
-        <Button type="submit" variant="secondary">Lọc</Button>
-        {(status || investorId) && <Link href="/investment" className="px-2 py-2 text-sm text-slate-500 hover:text-slate-800">Bỏ lọc</Link>}
-      </form>
+      <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        {chip("", "Tất cả")}
+        {Object.entries(INVESTMENT_STATUS).map(([k, v]) => chip(k, v.label))}
+      </div>
 
       {projects.length === 0 ? (
         <Card>
           <EmptyState
-            title={status || investorId ? "Không có dự án phù hợp bộ lọc" : "Chưa có dự án đầu tư"}
-            description="Dự án giúp tính vốn cần chuẩn bị, thời gian hoàn vốn, IRR và độ nhạy trước khi quyết định thuê nhà."
-            action={canManage && <ButtonLink href="/investment/new" variant="secondary"><Plus className="size-4" /> Lập dự án đầu tiên</ButtonLink>}
+            title={status || investorId ? "Không có dự án phù hợp" : "Chưa có dự án đầu tư"}
+            description="Tính vốn, hoàn vốn và dòng tiền trước khi lấy căn mới."
+            action={newButton}
           />
         </Card>
       ) : (
@@ -72,34 +59,48 @@ export default async function InvestmentListPage(props: { searchParams: Promise<
           {projects.map((p) => {
             const s = p.summary;
             const pb = s ? paybackTone(s.paybackMonth ?? null, s.contractMonths ?? 0) : undefined;
+            const budget = s?.initialInvestment ?? 0;
+            const used = spent.get(p.id) ?? 0;
+            const ratio = budget > 0 ? used / budget : null;
             return (
               <Link key={p.id} href={`/investment/${p.id}`} className="group">
-                <Card className="flex h-full flex-col p-4 transition-colors group-hover:border-brand-300">
+                <Card className="flex h-full flex-col gap-3 p-4 transition-colors group-hover:border-brand-300">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-mono text-xs text-slate-400">{p.code}</p>
-                      <h2 className="line-clamp-2 font-semibold text-slate-900 group-hover:text-brand-700">{p.name}</h2>
-                    </div>
+                    <h2 className="line-clamp-2 text-base font-semibold text-slate-900 group-hover:text-brand-700">{p.name}</h2>
                     <LabelBadge map={INVESTMENT_STATUS} value={p.status} />
                   </div>
-                  <p className="mt-1 flex items-center gap-1 text-xs text-slate-500"><TrendingUp className="size-3.5" /> {INVESTMENT_MODEL[p.model] ?? p.model}</p>
-                  {(p.investorName || p.buildingName || p.address) && (
-                    <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500">
+                  {(p.investorName || p.buildingName) && (
+                    <p className="-mt-2 flex items-center gap-1 truncate text-xs text-slate-500">
                       <Building2 className="size-3.5 shrink-0" />
-                      <span className="truncate">{[p.investorName, p.buildingName, p.address].filter(Boolean).join(" · ")}</span>
+                      <span className="truncate">{[p.investorName, p.buildingName].filter(Boolean).join(" · ")}</span>
                     </p>
                   )}
                   {s ? (
-                    <div className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2 border-t border-slate-100 pt-3">
-                      <M label="Vốn cần" value={fmtMoneyShort(s.totalCapitalNeeded)} />
-                      <M label="Hoàn vốn" value={s.paybackMonth != null ? `${s.paybackMonth} tháng` : "Không"} tone={pb === "green" ? "good" : pb === "amber" ? "warn" : "bad"} />
-                      <M label="IRR" value={fmtPct(s.irrAnnual)} />
-                      <M label="LN ròng / tháng" value={fmtMoneyShort(s.stableMonthlyProfitYear1)} tone={(s.stableMonthlyProfitYear1 ?? 0) > 0 ? undefined : "bad"} />
-                      <M label="Số phòng" value={s.totalRooms ?? "—"} />
-                      <M label="Thời hạn HĐ" value={s.contractMonths ? `${s.contractMonths} th` : "—"} />
-                    </div>
+                    <>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <p className="text-xs text-slate-500">Tổng vốn</p>
+                          <p className="text-2xl font-bold tabular-nums text-slate-900">{fmtMoneyShort(s.totalCapitalNeeded)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-500">Hoàn vốn sau</p>
+                          <p className={cn("text-2xl font-bold tabular-nums", pb === "green" ? "text-emerald-700" : pb === "amber" ? "text-amber-700" : "text-red-600")}>
+                            {s.paybackMonth != null ? `${s.paybackMonth} tháng` : "Không"}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-auto space-y-1">
+                        <div className="flex justify-between text-xs text-slate-500">
+                          <span>Đã chi / dự toán</span>
+                          <span className={cn("tabular-nums", ratio !== null && ratio > 1 && "font-semibold text-red-600")}>
+                            {fmtMoneyShort(used)} / {fmtMoneyShort(budget)}
+                          </span>
+                        </div>
+                        <ProgressBar value={ratio} label="Đã chi so với dự toán" />
+                      </div>
+                    </>
                   ) : (
-                    <p className="mt-3 border-t border-slate-100 pt-3 text-sm text-slate-500">Chưa có số liệu tính toán.</p>
+                    <p className="text-sm text-slate-500">Chưa có số liệu tính toán.</p>
                   )}
                 </Card>
               </Link>
@@ -107,7 +108,11 @@ export default async function InvestmentListPage(props: { searchParams: Promise<
           })}
         </div>
       )}
-      {projects.length > 0 && <p className="mt-3 text-xs text-slate-500"><Badge>{projects.length}</Badge> dự án</p>}
+      {projects.length > 0 && (
+        <Link href="/investment/cashflow" className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-brand-700 hover:underline">
+          <ChartLine className="size-4" /> Xem dòng tiền kế hoạch vs thực tế
+        </Link>
+      )}
     </>
   );
 }

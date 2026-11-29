@@ -17,6 +17,7 @@ const ROLES = {
   sales: "sales@demo.vn",
   sales2: "sales2@demo.vn",
   investorAP: "cdt.anphat@demo.vn",
+  ownerBM: "chunha.binhminh@demo.vn",
 };
 const failures = [];
 const fail = (msg) => { failures.push(msg); console.log("  ✗", msg); };
@@ -124,6 +125,22 @@ async function securityProbes() {
     await ctx.close();
   }
 
+  // Chủ nhà: không thấy sale / đầu tư / quản trị; không mở được tòa ngoài phạm vi
+  {
+    const { page: op, ctx } = await login(browser, ROLES.ownerBM);
+    for (const path of ["/sales/board", "/investment", "/settings", "/sources"]) {
+      await op.goto(BASE + path, { waitUntil: "load" });
+      if (new URL(op.url()).pathname.startsWith(path)) fail(`[bảo mật] Chủ nhà mở được ${path}`);
+      else console.log(`  ✓ Chủ nhà bị chặn ${path}`);
+    }
+    if (gv?.href) {
+      const resp = await op.goto(BASE + gv.href, { waitUntil: "load" });
+      const body = await op.locator("body").innerText();
+      if ((resp?.status() ?? 0) === 200 && !/404|không tìm thấy|not found|could not be found/i.test(body)) fail("[bảo mật] Chủ nhà BM mở được tòa GV01");
+      else console.log("  ✓ Chủ nhà BM bị chặn tòa GV01");
+    }
+    await ctx.close();
+  }
   const { page: inv } = await login(browser, ROLES.investorAP);
   await inv.goto(`${BASE}/settings`, { waitUntil: "load" });
   if (new URL(inv.url()).pathname.startsWith("/settings")) fail("[bảo mật] CĐT mở được /settings");

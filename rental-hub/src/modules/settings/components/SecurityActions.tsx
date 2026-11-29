@@ -21,7 +21,7 @@ export function ResetPasswordForm({
   return (
     <form action={formAction} className="space-y-3">
       <p className="text-sm text-slate-600">
-        Sinh mật khẩu ngẫu nhiên mới cho <b>{email}</b>. Mật khẩu cũ hết hiệu lực và tài khoản bị đăng xuất khỏi mọi thiết bị.
+        Sinh mật khẩu ngẫu nhiên mới cho <b>{email}</b>. Mật khẩu cũ hết hiệu lực, tài khoản bị đăng xuất khỏi mọi thiết bị và phải đổi mật khẩu ở lần đăng nhập kế tiếp.
       </p>
       {state?.ok && state.data && <OneTimePassword password={state.data.password} email={email} />}
       <FormMessage state={state} />

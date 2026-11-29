@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Home } from "lucide-react";
-import { getCurrentUser } from "@/core/auth/session";
+import { FORCED_PASSWORD_PATH, getCurrentUser } from "@/core/auth/session";
 import { APP_NAME, APP_TAGLINE, DEMO_MODE } from "@/core/config";
 import { LoginForm } from "./LoginForm";
 
@@ -17,7 +17,8 @@ const DEMO_ACCOUNTS = [
 ];
 
 export default async function LoginPage(props: PageProps<"/login">) {
-  if (await getCurrentUser()) redirect("/");
+  const current = await getCurrentUser();
+  if (current) redirect(current.mustChangePassword ? FORCED_PASSWORD_PATH : "/");
   const sp = await props.searchParams;
   const next = typeof sp.next === "string" ? sp.next : undefined;
   return (
@@ -30,6 +31,9 @@ export default async function LoginPage(props: PageProps<"/login">) {
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <LoginForm next={next} />
+          <p className="mt-4 text-center text-xs leading-relaxed text-slate-500">
+            Tài khoản do quản trị viên cấp. Quên mật khẩu? Liên hệ quản trị.
+          </p>
         </div>
         {DEMO_MODE && (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-4 text-sm">

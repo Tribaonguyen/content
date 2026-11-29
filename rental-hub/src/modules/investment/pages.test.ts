@@ -61,22 +61,44 @@ function blockInsideParagraph(html: string): string | null {
 }
 
 describe("trang Kế hoạch đầu tư render được", () => {
-  it("/investment (admin): thẻ dự án + nút Lập dự án", async () => {
+  it("/investment (admin): thẻ dự án + nút Dự án mới", async () => {
     current = admin;
     const { default: Page } = await import("@/app/(app)/investment/page");
     const html = await render(Page({ searchParams: sp() }));
     expect(html).toContain("Dự án render &lt;thử&gt;");
-    expect(html).toContain("Lập dự án");
-    expect(html).toContain("Hoàn vốn");
+    expect(html).toContain("Dự án mới");
+    expect(html).toContain("Hoàn vốn sau");
+    expect(html).toContain("Đã chi / dự toán");
     expect(blockInsideParagraph(html)).toBeNull();
   });
 
-  it("/investment (CĐT Bình Minh): không thấy dự án An Phát, không có nút Lập dự án", async () => {
+  it("/investment (NĐT Bình Minh): không thấy dự án An Phát, VẪN có nút Dự án mới (tự lập dự án của mình)", async () => {
     current = invBM;
     const { default: Page } = await import("@/app/(app)/investment/page");
     const html = await render(Page({ searchParams: sp() }));
     expect(html).not.toContain("Dự án render");
+    expect(html).toContain("/investment/new");
+  });
+
+  it("/investment (quản lý An Phát): xem được, không có nút Dự án mới", async () => {
+    current = mgrAP;
+    const { default: Page } = await import("@/app/(app)/investment/page");
+    const html = await render(Page({ searchParams: sp() }));
+    expect(html).toContain("Dự án render");
     expect(html).not.toContain("/investment/new");
+  });
+
+  it("/investment/cashflow render được, lọc phạm vi", async () => {
+    const { default: Page } = await import("@/app/(app)/investment/cashflow/page");
+    current = admin;
+    const html = await render(Page({ searchParams: sp({ projectId }) }));
+    expect(html).toContain("Dòng tiền");
+    expect(html).toContain("Lũy kế dòng tiền");
+    expect(html).toContain("Bảng theo tháng");
+    expect(blockInsideParagraph(html)).toBeNull();
+    current = invBM;
+    const other = await render(Page({ searchParams: sp({ projectId }) }));
+    expect(other).not.toContain("Dự án render");
   });
 
   it("/investment/new chỉ cho investment.manage", async () => {

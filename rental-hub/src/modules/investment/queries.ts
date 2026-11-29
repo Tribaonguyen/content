@@ -14,7 +14,9 @@ import { invoices, payments } from "@/db/schema/billing";
 import { investmentExpenses, investmentProjects } from "@/db/schema/investment";
 import type { SessionUser } from "@/core/auth/session";
 import { accessibleBuildingIds, canAccessBuilding, canAccessInvestor, scopeFilter } from "@/core/scope";
-import { readSummary } from "./model";
+import { computeInvestment, parseInputs, readSummary } from "./model";
+import { buildProjectCashflow, combineCashflows, type ProjectCashflow } from "./cashflow";
+import { currentPeriod as nowPeriod } from "@/core/format";
 
 export const isUuid = (s: string | null | undefined): s is string =>
   !!s && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
@@ -167,4 +169,105 @@ export async function getInvestmentWidget(user: SessionUser) {
   const byStatus: Record<string, number> = {};
   for (const p of list) byStatus[p.status] = (byStatus[p.status] ?? 0) + 1;
   return { total: list.length, byStatus, recent: list.slice(0, 3) };
+}
+
+/**
+ * DÒNG TIỀN (trang /investment/cashflow): dự án trong phạm vi (kèm inputs) + chi thực tế theo kỳ
+ * + tiền thu thực tế theo kỳ của tòa gắn dự án (chỉ khi user có phạm vi tòa đó; lọc scopeFilter).
+ */
+export async function getCashflowSources(user: SessionUser, f: { projectId?: string } = {}) {
+  const db = await getDb();
+  const projects = await db
+    .select({
+      id: investmentProjects.id, code: investmentProjects.code, name: investmentProjects.name, status: investmentProjects.status,
+      investorId: investmentProjects.investorId, buildingId: investmentProjects.buildingId, createdBy: investmentProjects.createdBy,
+      inputs: investmentProjects.inputs, investorName: investors.name, buildingName: buildings.name,
+    })
+    .from(investmentProjects)
+    .leftJoin(investors, eq(investors.id, investmentProjects.investorId))
+    .leftJoin(buildings, eq(buildings.id, investmentProjects.buildingId))
+    .where(and(
+      isNull(investmentProjects.archivedAt),
+      await projectScopeFilter(user),
+      f.projectId && isUuid(f.projectId) ? eq(investmentProjects.id, f.projectId) : undefined,
+      inArray(investmentProjects.status, ["approved", "operating", "evaluating", "draft"]),
+    ))
+    .orderBy(desc(investmentProjects.updatedAt));
+  if (projects.length === 0) return [];
+  const ids = projects.map((p) => p.id);
+  const expRows = await db
+    .select({
+      projectId: investmentExpenses.projectId,
+      period: sql<string>`to_char(${investmentExpenses.spentAt}, 'YYYY-MM')`,
+      amount: sql<string>`coalesce(sum(${investmentExpenses.amount}), 0)`,
+    })
+    .from(investmentExpenses)
+    .where(inArray(investmentExpenses.projectId, ids))
+    .groupBy(investmentExpenses.projectId, sql`to_char(${investmentExpenses.spentAt}, 'YYYY-MM')`);
+
+  // Chỉ những tòa user có phạm vi mới lấy tiền thu (quản lý/CĐT thấy; người tạo dự án không có phạm vi tòa → không thấy)
+  const linked = [...new Set(projects.flatMap((p) => (p.buildingId ? [p.buildingId] : [])))];
+  const allowedBuildings: string[] = [];
+  for (const b of linked) if (await canAccessBuilding(user, b)) allowedBuildings.push(b);
+  const payRows = allowedBuildings.length
+    ? await db
+      .select({
+        buildingId: payments.buildingId,
+        period: sql<string>`to_char(${payments.paidAt}, 'YYYY-MM')`,
+        amount: sql<string>`coalesce(sum(${payments.amount}), 0)`,
+      })
+      .from(payments)
+      .innerJoin(invoices, eq(invoices.id, payments.invoiceId))
+      .where(and(
+        await scopeFilter(user, payments.buildingId),
+        inArray(payments.buildingId, allowedBuildings),
+        sql`${invoices.status} <> 'void'`,
+      ))
+      .groupBy(payments.buildingId, sql`to_char(${payments.paidAt}, 'YYYY-MM')`)
+    : [];
+
+  return projects.map((p) => {
+    const expenses = new Map<string, number>();
+    for (const r of expRows) if (r.projectId === p.id) expenses.set(r.period, Number(r.amount));
+    let receipts: Map<string, number> | null = null;
+    if (p.buildingId && allowedBuildings.includes(p.buildingId)) {
+      receipts = new Map();
+      for (const r of payRows) if (r.buildingId === p.buildingId) receipts.set(r.period, Number(r.amount));
+    }
+    return { ...p, expenses, receipts };
+  });
+}
+
+/** Tổng đã chi thực tế theo dự án (cho thẻ dự án). Chỉ nhận id dự án đã lọc phạm vi. */
+export async function spentByProject(projectIds: string[]): Promise<Map<string, number>> {
+  if (projectIds.length === 0) return new Map();
+  const db = await getDb();
+  const rows = await db
+    .select({ projectId: investmentExpenses.projectId, total: sql<string>`coalesce(sum(${investmentExpenses.amount}), 0)` })
+    .from(investmentExpenses)
+    .where(inArray(investmentExpenses.projectId, projectIds))
+    .groupBy(investmentExpenses.projectId);
+  return new Map(rows.map((r) => [r.projectId, Number(r.total)]));
+}
+
+export type CashflowItem = {
+  id: string; code: string; name: string; status: string; investorName: string | null; buildingName: string | null; buildingId: string | null;
+  /** null = thiếu ngày ký HĐ thuê (inputs.startDate) hoặc thông số không đọc được */
+  cf: ProjectCashflow | null;
+  reason: string | null;
+};
+
+/** Dòng tiền kế hoạch vs thực tế cho các dự án trong phạm vi (hoặc 1 dự án). */
+export async function getCashflowOverview(user: SessionUser, f: { projectId?: string } = {}, period = nowPeriod()) {
+  const sources = await getCashflowSources(user, f);
+  const items: CashflowItem[] = sources.map((p) => {
+    const inputs = parseInputs(p.inputs);
+    const base = { id: p.id, code: p.code, name: p.name, status: p.status, investorName: p.investorName, buildingName: p.buildingName, buildingId: p.buildingId };
+    if (!inputs) return { ...base, cf: null, reason: "Thông số dự án không đọc được" };
+    if (!inputs.startDate) return { ...base, cf: null, reason: "Chưa nhập ngày ký HĐ thuê nhà" };
+    const cf = buildProjectCashflow(inputs, computeInvestment(inputs), p.expenses, p.receipts, period);
+    return { ...base, cf, reason: null };
+  });
+  const withCf = items.flatMap((i) => (i.cf ? [i.cf] : []));
+  return { items, combined: combineCashflows(withCf), period };
 }

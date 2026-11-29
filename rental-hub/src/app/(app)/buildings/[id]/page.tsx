@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { Pencil, Plus, Rows3 } from "lucide-react";
+import { Plus, Receipt, Rows3 } from "lucide-react";
 import { can, requirePermission } from "@/core/auth/session";
 import { BANKS, PROPERTY_TYPES } from "@/core/labels";
 import { ROOM_STATUSES, type RoomStatus } from "@/db/schema/core";
@@ -9,6 +9,7 @@ import { PageHeader, EmptyState, InfoList } from "@/components/ui/Page";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { ButtonLink } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { ROOM_STATUS_UI, StatusDot } from "@/components/ui/Stat";
 import { getBuilding, listBuildingRooms } from "@/modules/properties/queries";
 import { countStatuses, oldAreaText } from "@/modules/properties/logic";
 import { RoomMap } from "@/modules/properties/components/RoomMap";
@@ -30,7 +31,10 @@ export default async function BuildingDetailPage(props: {
   const canManageRooms = can(user, "room.manage");
   const rooms = canSeeRooms ? await listBuildingRooms(user, building.id) : [];
   const counts = countStatuses(rooms);
-  const sections = buildingSectionsFor(user);
+  const allSections = buildingSectionsFor(user);
+  // Khối "hero" (order ≤ 5, vd ảnh phòng/tòa của module media) hiện ngay dưới đầu trang, trước khối thông tin.
+  const heroSections = allSections.filter((s) => s.order <= 5);
+  const sections = allSections.filter((s) => s.order > 5);
   const initialStatus = typeof sp.status === "string" && (ROOM_STATUSES as readonly string[]).includes(sp.status)
     ? (sp.status as RoomStatus)
     : "all";
@@ -53,13 +57,40 @@ export default async function BuildingDetailPage(props: {
       <PageHeader
         back={{ href: "/buildings", label: "Tòa nhà & Phòng" }}
         title={<span className="inline-flex flex-wrap items-center gap-2">{building.name} <Badge tone="teal">{building.code}</Badge></span>}
-        description={`${building.investorName} · ${PROPERTY_TYPES[building.propertyType] ?? building.propertyType}`}
-        actions={can(user, "building.manage") && (
-          <ButtonLink href={`/buildings/${building.id}/edit`} variant="secondary">
-            <Pencil className="size-4" /> Sửa tòa
-          </ButtonLink>
-        )}
+        description={
+          canSeeRooms && rooms.length > 0 ? (
+            <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+              {(["vacant", "notice", "reserved", "occupied", "maintenance"] as const).filter((st) => counts[st]).map((st) => (
+                <span key={st} className="inline-flex items-center gap-1.5"><StatusDot status={st} /> {counts[st]} {ROOM_STATUS_UI[st].label.toLowerCase()}</span>
+              ))}
+            </span>
+          ) : `${building.investorName} · ${PROPERTY_TYPES[building.propertyType] ?? building.propertyType}`
+        }
+        primaryAction={can(user, "invoice.manage")
+          ? <ButtonLink href={`/billing?buildingId=${building.id}`}><Receipt className="size-4" /> Làm bill</ButtonLink>
+          : undefined}
+        moreActions={[
+          ...(can(user, "reading.record") ? [{ href: `/billing/readings?buildingId=${building.id}`, label: "Ghi chỉ số điện nước", icon: "meter" as const }] : []),
+          ...(can(user, "logbook.write") ? [{ href: `/logbook/new?buildingId=${building.id}`, label: "Báo sự cố / ghi chú", icon: "logbook" as const }] : []),
+          ...(can(user, "logbook.view") ? [{ href: `/logbook?buildingId=${building.id}`, label: "Nhật ký tòa", icon: "clipboard" as const }] : []),
+          ...(canManageRooms ? [{ href: `/buildings/${building.id}/rooms/new`, label: "Thêm phòng", icon: "room" as const }] : []),
+          ...(can(user, "building.manage") ? [{ href: `/buildings/${building.id}/edit`, label: "Sửa tòa", icon: "settings" as const }] : []),
+        ]}
       />
+
+      {heroSections.length > 0 && (
+        <div className="mb-4 space-y-4">
+          {heroSections.map((s) => (
+            <Card key={s.id} aria-label={s.title}>
+              <CardBody>
+                <Suspense fallback={<div className="h-48 animate-pulse rounded-xl bg-slate-100" />}>
+                  <s.Component buildingId={building.id} user={user} />
+                </Suspense>
+              </CardBody>
+            </Card>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -67,6 +98,7 @@ export default async function BuildingDetailPage(props: {
           <CardBody>
             <InfoList
               items={[
+                { label: "Chủ đầu tư", value: `${building.investorName} · ${PROPERTY_TYPES[building.propertyType] ?? building.propertyType}` },
                 { label: "Địa chỉ", value: building.address },
                 { label: "Phường/xã (mới)", value: building.wardNew ?? "—" },
                 { label: "Khu vực cũ", value: oldArea ?? "—" },

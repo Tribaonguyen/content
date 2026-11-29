@@ -316,3 +316,46 @@ describe("Truy vấn", () => {
     expect(byAction.every((l) => l.action === "user.lock")).toBe(true);
   });
 });
+
+describe("Tài khoản được CẤP: bắt buộc đổi mật khẩu", () => {
+  it("createUser → mustChangePassword = true; tự đổi mật khẩu → false + audit; đặt lại → true", async () => {
+    const { changeOwnPassword } = await import("@/core/auth/change-password");
+    const res = await createUser(admin, {
+      name: "Chủ Nhà Mới", email: "chunha.moi@demo.vn", role: "owner",
+      passwordMode: "manual", password: "tam-thoi-123", investorIds: [], buildingIds: [B.TD01],
+    });
+    const flag = async () => (await db.select({ f: users.mustChangePassword }).from(users).where(eq(users.id, res.id)))[0].f;
+    expect(await flag()).toBe(true);
+    const u = await userByEmail("chunha.moi@demo.vn");
+    expect(u.role).toBe("owner");
+
+    await expect(changeOwnPassword(res.id, { current: "sai-mat-khau", next: "moi-12345678", confirm: "moi-12345678" })).rejects.toBeInstanceOf(BusinessError);
+    await expect(changeOwnPassword(res.id, { current: "tam-thoi-123", next: "tam-thoi-123", confirm: "tam-thoi-123" })).rejects.toBeInstanceOf(BusinessError);
+    await addSession(res.id, "tok-keep");
+    await addSession(res.id, "tok-other");
+    const out = await changeOwnPassword(res.id, { current: "tam-thoi-123", next: "moi-12345678", confirm: "moi-12345678" }, "tok-keep");
+    expect(out.wasForced).toBe(true);
+    expect(await flag()).toBe(false);
+    expect((await db.select().from(sessions).where(eq(sessions.userId, res.id))).map((s) => s.token)).toEqual(["tok-keep"]);
+    const [row] = await db.select().from(users).where(eq(users.id, res.id));
+    expect(await verifyPassword("moi-12345678", row.passwordHash)).toBe(true);
+    expect((await auditFor(res.id)).some((a) => a.action === "user.change_own_password")).toBe(true);
+
+    await resetUserPassword(admin, res.id);
+    expect(await flag()).toBe(true);
+  });
+
+  it("tài khoản demo seed không bị buộc đổi mật khẩu", async () => {
+    const [row] = await db.select({ f: users.mustChangePassword }).from(users).where(eq(users.email, DEMO.ownerBM));
+    expect(row.f).toBe(false);
+  });
+
+  it("Chủ nhà KHÔNG tạo được tài khoản (không có user.manage)", async () => {
+    const owner = await userByEmail(DEMO.ownerBM);
+    await expect(createUser(owner, {
+      name: "Người lạ", email: "nguoila@demo.vn", role: "owner", passwordMode: "generate", investorIds: [I.BM], buildingIds: [],
+    })).rejects.toBeInstanceOf(ForbiddenError);
+    const [dup] = await db.select().from(users).where(eq(users.email, "nguoila@demo.vn"));
+    expect(dup).toBeUndefined();
+  });
+});

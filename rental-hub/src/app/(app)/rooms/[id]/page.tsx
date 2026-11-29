@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { FileSignature, NotebookPen, Pencil } from "lucide-react";
+import { FileSignature, NotebookPen } from "lucide-react";
 import { can, requirePermission } from "@/core/auth/session";
-import { ROOM_STATUS, ROOM_TYPES } from "@/core/labels";
+import { ROOM_TYPES } from "@/core/labels";
 import { formatDate, formatDateTime, formatNumber, formatVND } from "@/core/format";
 import { roomSectionsFor } from "@/modules/registry";
 import { PageHeader, InfoList } from "@/components/ui/Page";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { ButtonLink } from "@/components/ui/Button";
-import { Badge, LabelBadge } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/Badge";
+import { RoomStatusChip } from "@/components/ui/Stat";
 import { getRoomDetail } from "@/modules/properties/queries";
 import { describeFeatures, floorName } from "@/modules/properties/logic";
 import { RoomStatusForm } from "@/modules/properties/components/RoomStatusForm";
@@ -27,30 +28,53 @@ export default async function RoomDetailPage(props: { params: Promise<{ id: stri
   const canContract = can(user, "contract.manage") && !activeContractId && (room.status === "vacant" || room.status === "maintenance");
   const canLog = can(user, "logbook.write");
   const features = describeFeatures(room.features);
-  const sections = roomSectionsFor(user);
+  const allSections = roomSectionsFor(user);
+  // Khối "hero" (order ≤ 5, vd ảnh phòng/tòa của module media) hiện ngay dưới đầu trang, trước khối thông tin.
+  const heroSections = allSections.filter((s) => s.order <= 5);
+  const sections = allSections.filter((s) => s.order > 5);
 
   return (
     <>
       <PageHeader
         back={{ href: `/buildings/${building.id}`, label: `${building.name} (${building.code})` }}
-        title={<span className="inline-flex flex-wrap items-center gap-2">Phòng {room.code} <LabelBadge map={ROOM_STATUS} value={room.status} /></span>}
-        description={`${ROOM_TYPES[room.roomType] ?? room.roomType} · ${floorName(room.floor)} · ${formatVND(room.listPrice)}/tháng`}
-        actions={
-          <>
-            {canManage && (
-              <ButtonLink href={`/rooms/${room.id}/edit`} variant="secondary"><Pencil className="size-4" /> Sửa phòng</ButtonLink>
-            )}
-            {canLog && (
-              <ButtonLink href={`/logbook/new?buildingId=${building.id}&roomId=${room.id}`} variant="secondary">
-                <NotebookPen className="size-4" /> Ghi nhật ký
-              </ButtonLink>
-            )}
-            {canContract && (
-              <ButtonLink href={`/contracts/new?roomId=${room.id}`}><FileSignature className="size-4" /> Lập hợp đồng</ButtonLink>
-            )}
-          </>
+        title={
+          <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-3xl font-extrabold sm:text-4xl">P.{room.code}</span>
+            <RoomStatusChip status={room.status} size="lg" />
+          </span>
         }
+        description={
+          <span>
+            <b className="text-base font-semibold text-slate-900 tabular-nums">{formatVND(room.listPrice)}</b>/tháng
+            {" · "}{ROOM_TYPES[room.roomType] ?? room.roomType} · {floorName(room.floor)}
+            {room.status === "notice" && room.availableFrom ? ` · trống từ ${formatDate(room.availableFrom)}` : ""}
+          </span>
+        }
+        primaryAction={
+          canContract ? <ButtonLink href={`/contracts/new?roomId=${room.id}`}><FileSignature className="size-4" /> Lập hợp đồng</ButtonLink>
+            : canLog ? <ButtonLink href={`/logbook/new?buildingId=${building.id}&roomId=${room.id}`}><NotebookPen className="size-4" /> Báo sự cố / ghi chú</ButtonLink>
+            : undefined
+        }
+        moreActions={[
+          ...(canContract && canLog ? [{ href: `/logbook/new?buildingId=${building.id}&roomId=${room.id}`, label: "Báo sự cố / ghi chú", icon: "logbook" as const }] : []),
+          ...(canManage ? [{ href: `/rooms/${room.id}/edit`, label: "Sửa phòng", icon: "settings" as const }] : []),
+          ...(can(user, "logbook.view") ? [{ href: `/logbook?roomId=${room.id}`, label: "Nhật ký phòng", icon: "clipboard" as const }] : []),
+        ]}
       />
+
+      {heroSections.length > 0 && (
+        <div className="mb-4 space-y-4">
+          {heroSections.map((s) => (
+            <Card key={s.id} aria-label={s.title}>
+              <CardBody>
+                <Suspense fallback={<div className="h-48 animate-pulse rounded-xl bg-slate-100" />}>
+                  <s.Component roomId={room.id} buildingId={building.id} user={user} />
+                </Suspense>
+              </CardBody>
+            </Card>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -63,7 +87,7 @@ export default async function RoomDetailPage(props: { params: Promise<{ id: stri
                   value: <Link href={`/buildings/${building.id}`} className="text-brand-700 hover:underline">{building.name} ({building.code})</Link>,
                 },
                 { label: "Chủ đầu tư", value: investorName },
-                { label: "Trạng thái", value: <LabelBadge map={ROOM_STATUS} value={room.status} /> },
+                { label: "Trạng thái", value: <RoomStatusChip status={room.status} /> },
                 ...(room.status === "notice" ? [{ label: "Ngày trống dự kiến", value: formatDate(room.availableFrom) }] : []),
                 { label: "Loại phòng", value: ROOM_TYPES[room.roomType] ?? room.roomType },
                 { label: "Tầng", value: floorName(room.floor) },

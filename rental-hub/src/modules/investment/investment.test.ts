@@ -135,7 +135,9 @@ describe("Giải ngân thực tế", () => {
     await expect(addExpense(admin, { projectId, category: "furniture", description: "Âm", amount: "-1tr", spentAt: "2026-11-01" })).rejects.toThrow();
     await expect(addExpense(admin, { projectId, category: "furniture", description: "Tương lai", amount: "1tr", spentAt: "2999-01-01" })).rejects.toThrow(/tương lai/);
     await expect(addExpense(admin, { projectId, category: "xyz", description: "Lạ", amount: "1tr", spentAt: todayISO() })).rejects.toThrow();
-    await expect(addExpense(invAP, { projectId, category: "furniture", description: "CĐT", amount: "1tr", spentAt: todayISO() })).rejects.toBeInstanceOf(ForbiddenError);
+    // Nhà đầu tư Bình Minh: dự án An Phát ngoài phạm vi → như không tồn tại; quản lý: thiếu investment.manage
+    await expect(addExpense(invBM, { projectId, category: "furniture", description: "CĐT khác", amount: "1tr", spentAt: todayISO() })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(addExpense(mgrAP, { projectId, category: "furniture", description: "Quản lý", amount: "1tr", spentAt: todayISO() })).rejects.toBeInstanceOf(ForbiddenError);
   });
 });
 
@@ -179,6 +181,38 @@ describe("Nhân bản · trạng thái · kế hoạch vs thực tế · widget 
     const safe = seeded.find((p) => p.status === "draft")!;
     expect((safe.summary as Record<string, number>).paybackMonth).toBeGreaterThan(17);
     expect(safe.address).toContain("(mẫu)");
+  });
+});
+
+describe("Nhà đầu tư tự lập & theo dõi dự án của mình (investment.manage + phạm vi CĐT)", () => {
+  it("NĐT An Phát tạo dự án cho CĐT của mình, sửa & ghi chi được", async () => {
+    const id = await saveProject(invAP, { meta: { name: "Căn mới của NĐT An Phát", investorId: ap.id }, inputs: sampleMasterLeaseInputs() });
+    const [p] = await db.select().from(investmentProjects).where(eq(investmentProjects.id, id));
+    expect(p.investorId).toBe(ap.id);
+    expect(p.createdBy).toBe(invAP.id);
+    await saveProject(invAP, { id, meta: { name: "Căn mới của NĐT An Phát (sửa)", investorId: ap.id }, inputs: sampleMasterLeaseInputs() });
+    await addExpense(invAP, { projectId: id, category: "furniture", description: "Đặt cọc nội thất", amount: "20tr", spentAt: todayISO() });
+    expect((await listExpenses(invAP, id))!.length).toBe(1);
+    expect(await getProject(invBM, id)).toBeNull();
+  });
+
+  it("CHẶN: NĐT Bình Minh tạo / chuyển dự án sang CĐT hoặc tòa ngoài phạm vi", async () => {
+    await expect(saveProject(invBM, { meta: { name: "Lấn CĐT khác", investorId: ap.id }, inputs: sampleMasterLeaseInputs() })).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(saveProject(invBM, { meta: { name: "Lấn tòa khác", buildingId: gv.id }, inputs: sampleMasterLeaseInputs() })).rejects.toBeInstanceOf(ForbiddenError);
+    // sửa dự án An Phát → không thấy
+    await expect(saveProject(invBM, { id: projectId, meta: { name: "Sửa trộm" }, inputs: sampleMasterLeaseInputs() })).rejects.toBeInstanceOf(NotFoundError);
+    // dự án của mình rồi đổi sang CĐT khác → chặn
+    const own = await saveProject(invBM, { meta: { name: "Dự án riêng Bình Minh" }, inputs: sampleMasterLeaseInputs() });
+    await expect(saveProject(invBM, { id: own, meta: { name: "Đổi CĐT", investorId: ap.id }, inputs: sampleMasterLeaseInputs() })).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("dự án không gắn CĐT: chỉ người tạo + admin thấy", async () => {
+    const id = await saveProject(invBM, { meta: { name: "Thăm dò căn mới (chưa gắn CĐT)" }, inputs: sampleMasterLeaseInputs() });
+    expect(await getProject(invBM, id)).not.toBeNull();
+    expect(await getProject(admin, id)).not.toBeNull();
+    expect(await getProject(invAP, id)).toBeNull();
+    expect(await getProject(mgrAP, id)).toBeNull();
+    expect((await listProjects(invAP)).map((p) => p.id)).not.toContain(id);
   });
 });
 

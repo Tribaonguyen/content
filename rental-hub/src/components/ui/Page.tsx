@@ -2,23 +2,45 @@ import Link from "next/link";
 import { ChevronLeft, Inbox } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "./cn";
+import { ActionMenu, type ActionMenuItem } from "./ActionMenu";
 
+/**
+ * Đầu trang. Mô tả chỉ hiện 1 dòng trên điện thoại.
+ * - `actions`: (cũ) nhóm nút tùy ý — vẫn hỗ trợ.
+ * - `primaryAction`: 1 nút chính nổi bật. `moreActions`: hành động phụ → gom vào nút "⋯" (ActionMenu).
+ *   `moreChildren`: phần tử client tùy ý (form/nút của module) đặt trong menu "⋯".
+ */
 export function PageHeader({
-  title, description, actions, back,
-}: { title: ReactNode; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+  title, description, actions, back, primaryAction, moreActions, moreChildren,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  back?: { href: string; label: string };
+  primaryAction?: ReactNode;
+  moreActions?: ActionMenuItem[];
+  moreChildren?: ReactNode;
+}) {
+  const hasMenu = (moreActions && moreActions.length > 0) || !!moreChildren;
   return (
     <div className="mb-5 space-y-2">
       {back && (
-        <Link href={back.href} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
-          <ChevronLeft className="size-4" /> {back.label}
+        <Link href={back.href} className="inline-flex max-w-full items-center gap-1 truncate text-sm text-slate-500 hover:text-slate-800">
+          <ChevronLeft className="size-4 shrink-0" /> <span className="truncate">{back.label}</span>
         </Link>
       )}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
-          {description && <div className="mt-1 text-sm text-slate-500">{description}</div>}
+          {description && <div className="mt-1 line-clamp-1 text-sm text-slate-500 sm:line-clamp-none">{description}</div>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {(actions || primaryAction || hasMenu) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {actions}
+            {primaryAction}
+            {hasMenu && <ActionMenu items={moreActions}>{moreChildren}</ActionMenu>}
+          </div>
+        )}
       </div>
     </div>
   );

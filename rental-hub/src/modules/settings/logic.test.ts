@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PERMISSIONS } from "@/core/permissions";
 import {
-  PERMISSION_GROUPS, auditEntityHref, canManageTarget, compactJson, createUserSchema, escapeLike, generatePassword,
+  PERMISSION_GROUPS, ROLE_DESCRIPTIONS, ROLE_SHORT, grantableRoles, auditEntityHref, canManageTarget, compactJson, createUserSchema, escapeLike, generatePassword,
   grantError, investorSchema, normalizeScope, scopeRuleError, scopeSummary, INVESTOR_ROLE_SCOPE_MSG, SCOPE_REQUIRED_MSG,
 } from "./logic";
 
@@ -111,5 +111,37 @@ describe("Hiển thị", () => {
     expect(auditEntityHref("user", U(1))).toBe(`/settings/users/${U(1)}`);
     expect(auditEntityHref("invoice", "abc")).toBeNull();
     expect(auditEntityHref("unknown", U(1))).toBeNull();
+  });
+});
+
+describe("Vai Chủ nhà (owner) / Nhà đầu tư", () => {
+  const mgr = { id: U(101), role: "manager" as const, scope: { investorIds: [U(1)], buildingIds: [] } };
+  const acc = { id: U(102), role: "accountant" as const, scope: { investorIds: [U(1)], buildingIds: [] } };
+  const admin = { id: U(100), role: "admin" as const, scope: { investorIds: [], buildingIds: [] } };
+
+  it("owner được phạm vi theo CĐT hoặc tòa lẻ (như quản lý); investor chỉ theo CĐT", () => {
+    expect(scopeRuleError("owner", { investorIds: [U(1)], buildingIds: [] })).toBeNull();
+    expect(scopeRuleError("owner", { investorIds: [], buildingIds: [U(10)] })).toBeNull();
+    expect(scopeRuleError("owner", { investorIds: [], buildingIds: [] })).toBe(SCOPE_REQUIRED_MSG);
+    expect(scopeRuleError("investor", { investorIds: [], buildingIds: [U(10)] })).toBe(INVESTOR_ROLE_SCOPE_MSG);
+  });
+
+  it("chống leo thang: quyền owner ⊆ manager nên quản lý (nếu có user.manage) cấp được owner trong phạm vi; kế toán thì không", () => {
+    expect(grantError(mgr, [U(10)], { role: "owner", investorIds: [U(1)], buildingIds: [] })).toBeNull();
+    expect(grantError(mgr, [U(10)], { role: "owner", investorIds: [U(2)], buildingIds: [] })).toMatch(/phạm vi/);
+    expect(grantError(acc, [U(10)], { role: "owner", investorIds: [U(1)], buildingIds: [] })).toMatch(/nhiều quyền hơn/);
+    // owner không cấp được vai nào nhiều quyền hơn mình (vd manager/admin)
+    const owner = { id: U(103), role: "owner" as const, scope: { investorIds: [U(1)], buildingIds: [] } };
+    expect(grantError(owner, [U(10)], { role: "manager", investorIds: [U(1)], buildingIds: [] })).toMatch(/nhiều quyền hơn/);
+    expect(grantError(owner, [U(10)], { role: "admin", investorIds: [], buildingIds: [] })).toMatch(/Quản trị/);
+  });
+
+  it("thẻ vai trò: đủ 7 vai, Chủ nhà đứng đầu, có mô tả ngắn & dài", () => {
+    const roles = grantableRoles(admin);
+    expect(roles.map((r) => r.value)).toEqual(["owner", "sales", "investor", "manager", "accountant", "technician", "admin"]);
+    for (const r of roles) {
+      expect(r.short).toBe(ROLE_SHORT[r.value]);
+      expect(ROLE_DESCRIPTIONS[r.value].length).toBeGreaterThan(10);
+    }
   });
 });

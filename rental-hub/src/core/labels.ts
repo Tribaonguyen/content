@@ -11,9 +11,9 @@ export type Tone = "gray" | "green" | "blue" | "amber" | "orange" | "red" | "pur
 export const ROOM_STATUS: Record<RoomStatus, { label: string; tone: Tone }> = {
   vacant: { label: "Trống", tone: "green" },
   reserved: { label: "Đã cọc / giữ chỗ", tone: "amber" },
-  occupied: { label: "Đang ở", tone: "blue" },
-  notice: { label: "Sắp trống", tone: "orange" },
-  maintenance: { label: "Bảo trì", tone: "gray" },
+  occupied: { label: "Đang ở", tone: "gray" },
+  notice: { label: "Sắp trống", tone: "teal" },
+  maintenance: { label: "Bảo trì", tone: "red" },
 };
 
 export const ROOM_TYPES: Record<string, string> = {

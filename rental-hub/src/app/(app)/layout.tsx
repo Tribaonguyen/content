@@ -7,6 +7,8 @@ import { AppShell } from "@/components/shell/AppShell";
 import { logoutAction } from "@/app/login/actions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  // requireUser chuyển tài khoản đang dùng mật khẩu tạm (mustChangePassword) sang /login/change-password:
+  // không trang nào trong khung app hiển thị cho tới khi đổi mật khẩu xong (vẫn đăng xuất được ở màn đó).
   const user = await requireUser();
   const allowed = [{ href: "/", label: "Tổng quan", icon: "dashboard" as const }, ...navFor(user).map(({ href, label, icon }) => ({ href, label, icon }))];
   const { tabs, more } = personaNav(user.role, allowed);

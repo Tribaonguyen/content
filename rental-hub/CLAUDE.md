@@ -24,7 +24,8 @@ src/
                     inventory.ts (searchInventory, getInventoryItem, getInventoryItemsByRefs) + inventory-logic.ts (InventoryItem, bộ lọc, foldVietnamese, normalizeDistrict)
                     market.ts (marketStats, suggestRent, loadMarketPoints) + market-logic.ts (percentile, aggregateMarket)
   components/ui/    Button, ButtonLink, Card, CardHeader, CardBody, Badge, LabelBadge, Input, Select, Textarea, Field,
-                    FormGrid, Checkbox, Table/THead/TBody/TR/TH/TD, PageHeader, EmptyState, StatCard, TabLinks, InfoList
+                    FormGrid, Checkbox, Table/THead/TBody/TR/TH/TD, PageHeader (primaryAction, moreActions), EmptyState, StatCard, TabLinks, InfoList,
+                    BigStat, ProgressBar, RoomStatusChip, StatusDot, ROOM_STATUS_UI (màu trạng thái thống nhất), (client) ActionMenu (nút ⋯), BottomSheet
                     (client) SubmitButton, FormMessage + fieldError         ← CHỈ LEAD SỬA
   modules/<id>/     manifest.ts · queries.ts · actions.ts · logic.ts · components/ · *.test.ts   ← MODULE SỞ HỮU
   modules/registry.ts                                                        ← CHỈ LEAD SỬA
@@ -108,7 +109,9 @@ export async function createX(_prev: ActionResult, fd: FormData): Promise<Action
 - Mốc xử lý sự cố (bắt đầu/hoàn tất/mở lại/thêm ảnh) được ghi thành dòng con trong `logbook_entries` với `refType = "logbook_entry"`, `refId` = id nhật ký gốc, `isSystem = true`. Module khác đọc nhật ký phải loại các dòng này.
 - Lỗi Postgres bị Drizzle bọc trong `cause` → dùng `pgErrorCode(err)` (core/action.ts) để lấy mã (vd `23505` = trùng).
 - Kiểm tra quyền theo CĐT: `canAccessInvestor(user, investorId)` (core/scope.ts).
-- Người dùng tự đổi mật khẩu: `/account`.
+- Người dùng tự đổi mật khẩu: `/account`. Tài khoản do admin CẤP (không có tự đăng ký); tạo/đặt lại mật khẩu → `mustChangePassword = true` → `requireUser()` chuyển hướng mọi trang/action về `/login/change-password` cho tới khi đổi.
+- **Vai trò & menu:** `core/personas.ts` quyết định menu (≤5 tab) và trang chủ theo vai: owner = Chủ nhà, investor = Nhà đầu tư, sales, admin, manager, accountant, technician. Quyền thật vẫn ở `permissions.ts`.
+- **Ảnh:** luôn qua module media (`public-api.ts`); ảnh tải lên lưu trong CSDL (bytea, đã nén ở trình duyệt ≤1,5MB), ảnh Drive lưu link. Vercel giới hạn ~4,5MB/yêu cầu → upload từng ảnh.
 - **Mặt hàng bán** = phòng nội bộ (`rooms`) hoặc tin nguồn ngoài (`external_listings`): luôn đi qua `InventoryItem` (core/inventory). `itemType`/`kind` = `"room" | "listing"`.
 - **Không bao giờ** đưa `addressFull`, `floorPrice`, `contactNote`, `salesNote`, `commission*` ra trang công khai `/s/[token]` — chỉ `addressApprox`, giá, diện tích, đặc điểm, ảnh.
 - Phòng nội bộ trong kho bán chỉ gồm tòa `allowDistribution = true`, phòng `vacant`/`notice`, trong PHẠM VI của user.

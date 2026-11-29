@@ -66,7 +66,7 @@ export function ScopePicker({
       </div>
       {investorOnly && (
         <p className="rounded-lg bg-teal-50 px-3 py-2 text-xs text-teal-800">
-          Vai trò Chủ đầu tư chỉ được gán theo CĐT (thấy toàn bộ tòa của CĐT đó), không chọn tòa lẻ.
+          Vai trò Nhà đầu tư chỉ được gán theo CĐT (thấy toàn bộ tòa của CĐT đó), không chọn tòa lẻ.
         </p>
       )}
       {options.length === 0 && <p className="text-sm text-slate-500">Chưa có chủ đầu tư nào đang hoạt động.</p>}

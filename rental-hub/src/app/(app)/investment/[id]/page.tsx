@@ -59,13 +59,14 @@ export default async function InvestmentDetailPage(props: { params: Promise<{ id
           {row.buildingName && <span>· Tòa <Link className="text-brand-700 hover:underline" href={`/buildings/${p.buildingId}`}>{row.buildingName}</Link></span>}
         </span>
       }
-      actions={
-        <>
-          {canManage && <ButtonLink href={`/investment/${p.id}/edit`} variant="secondary" size="sm"><Pencil className="size-4" /> Sửa</ButtonLink>}
-          {canManage && <DuplicateButton id={p.id} />}
-          <Link href={`/print/investment/${p.id}`} target="_blank" className={buttonClass("primary", "sm")}><Printer className="size-4" /> In hồ sơ</Link>
-        </>
-      }
+      primaryAction={canManage
+        ? <ButtonLink href={`/investment/${p.id}/edit`}><Pencil className="size-4" /> Sửa</ButtonLink>
+        : <Link href={`/print/investment/${p.id}`} target="_blank" className={buttonClass("primary")}><Printer className="size-4" /> In hồ sơ</Link>}
+      moreActions={[
+        ...(canManage ? [{ href: `/print/investment/${p.id}`, label: "In hồ sơ / PDF", newTab: true }] : []),
+        { href: `/investment/cashflow?projectId=${p.id}`, label: "Dòng tiền kế hoạch vs thực tế", icon: "chart" as const },
+      ]}
+      moreChildren={canManage ? <DuplicateButton id={p.id} /> : undefined}
     />
   );
 

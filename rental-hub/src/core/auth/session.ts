@@ -19,6 +19,8 @@ export type SessionUser = {
   role: Role;
   /** Phạm vi: CĐT và tòa được cấp. Admin = toàn quyền (bỏ qua). */
   scope: { investorIds: string[]; buildingIds: string[] };
+  /** Tài khoản được cấp mật khẩu tạm → phải đổi mật khẩu trước khi dùng (layout chặn nội dung). */
+  mustChangePassword?: boolean;
 };
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -55,7 +57,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   if (!token) return null;
   const db = await getDb();
   const rows = await db
-    .select({ id: users.id, name: users.name, email: users.email, role: users.role, active: users.active })
+    .select({ id: users.id, name: users.name, email: users.email, role: users.role, active: users.active, mustChangePassword: users.mustChangePassword })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.token, hashToken(token)), gt(sessions.expiresAt, new Date())))
@@ -68,6 +70,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     name: u.name,
     email: u.email,
     role: u.role,
+    mustChangePassword: u.mustChangePassword,
     scope: {
       investorIds: scopes.flatMap((s) => (s.investorId ? [s.investorId] : [])),
       buildingIds: scopes.flatMap((s) => (s.buildingId ? [s.buildingId] : [])),
@@ -75,10 +78,18 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   };
 });
 
-/** Bắt buộc đăng nhập — dùng trong page/layout/server action. */
+/** Trang đổi mật khẩu bắt buộc (ngoài khung app, không dùng requireUser). */
+export const FORCED_PASSWORD_PATH = "/login/change-password";
+
+/**
+ * Bắt buộc đăng nhập — dùng trong page/layout/server action.
+ * Tài khoản đang dùng mật khẩu tạm (mustChangePassword) bị chuyển tới trang đổi mật khẩu:
+ * không page/action nào dùng requireUser chạy được cho tới khi đổi xong.
+ */
 export async function requireUser(): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (user.mustChangePassword) redirect(FORCED_PASSWORD_PATH);
   return user;
 }
 

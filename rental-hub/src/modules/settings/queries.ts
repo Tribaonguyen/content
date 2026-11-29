@@ -197,7 +197,7 @@ export async function getUserDetail(actor: SessionUser, id: string) {
   const [u] = await db
     .select({
       id: users.id, name: users.name, email: users.email, phone: users.phone,
-      role: users.role, active: users.active, createdAt: users.createdAt,
+      role: users.role, active: users.active, createdAt: users.createdAt, mustChangePassword: users.mustChangePassword,
     })
     .from(users)
     .where(eq(users.id, id))

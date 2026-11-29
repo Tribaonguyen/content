@@ -64,6 +64,20 @@ export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   sales: "Bán phòng: kho phòng nội bộ + nguồn ngoài, khách tiềm năng của mình, gửi phòng, hẹn xem, giữ chỗ, chốt & hoa hồng; không thấy thông tin nhạy cảm của khách thuê.",
 };
 
+/** 1 dòng mô tả vai trò (thẻ chọn vai trò khi cấp tài khoản). */
+export const ROLE_SHORT: Record<Role, string> = {
+  owner: "Phòng trống, hư hỏng, khách vào/ra, bill hàng tháng",
+  sales: "Phòng trống ở đâu, giá, chính sách & hoa hồng",
+  investor: "Dự án đầu tư, chi phí, hoàn vốn, dòng tiền",
+  manager: "Vận hành tòa & điều phối đội sale",
+  accountant: "Lập bill, thu tiền, công nợ",
+  technician: "Sự cố cần sửa, ghi chỉ số điện nước",
+  admin: "Toàn quyền, cấp tài khoản",
+};
+
+/** Thứ tự hiển thị thẻ vai trò: 4 vai chính trước, nhân sự nội bộ sau, admin cuối. */
+export const ROLE_ORDER: Role[] = ["owner", "sales", "investor", "manager", "accountant", "technician", "admin"];
+
 /** Nhãn hành động trong nhật ký kiểm toán (không có → hiển thị mã gốc). */
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "user.create": "Tạo tài khoản",
@@ -74,6 +88,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "user.lock": "Khóa tài khoản",
   "user.unlock": "Mở khóa tài khoản",
   "user.sessions_revoke": "Thu hồi phiên đăng nhập",
+  "user.change_own_password": "Tự đổi mật khẩu",
   "investor.create": "Tạo chủ đầu tư",
   "investor.update": "Sửa chủ đầu tư",
   "investor.archive": "Lưu trữ chủ đầu tư",
@@ -219,10 +234,11 @@ export function canManageTarget(actor: Actor, actorBuildingIds: string[] | "all"
 }
 
 /** Danh sách vai trò người thao tác được phép cấp (admin: tất cả). */
-export function grantableRoles(actor: Actor): { value: Role; label: string; description: string; tone: Tone }[] {
-  return ROLES
+export function grantableRoles(actor: Actor): { value: Role; label: string; short: string; description: string; tone: Tone }[] {
+  const order = [...ROLE_ORDER, ...ROLES.filter((r) => !ROLE_ORDER.includes(r))];
+  return order
     .filter((r) => grantError(actor, "all", { role: r, investorIds: [], buildingIds: [] }) === null)
-    .map((r) => ({ value: r, label: ROLE_LABELS[r], description: ROLE_DESCRIPTIONS[r], tone: ROLE_TONE[r] }));
+    .map((r) => ({ value: r, label: ROLE_LABELS[r], short: ROLE_SHORT[r], description: ROLE_DESCRIPTIONS[r], tone: ROLE_TONE[r] }));
 }
 
 /** Tóm tắt phạm vi để hiển thị: ["CĐT An Phát", "Tòa TD01"]. */

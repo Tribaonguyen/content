@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { requirePermission } from "@/core/auth/session";
 import { formatDate, formatDateTime } from "@/core/format";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
 import { EmptyState, PageHeader } from "@/components/ui/Page";
 import { EditUserForm } from "@/modules/settings/components/UserForm";
 import { ResetPasswordForm, RevokeSessionsForm } from "@/modules/settings/components/SecurityActions";
@@ -35,6 +36,7 @@ export default async function UserDetailPage(props: {
             <span>{target.email}</span>
             <RoleBadge role={target.role} />
             <ActiveBadge active={target.active} />
+            {target.mustChangePassword && <Badge tone="amber">Chưa đổi mật khẩu tạm</Badge>}
             {self && <span className="text-xs text-slate-400">(tài khoản của bạn)</span>}
           </span>
         }
@@ -42,7 +44,7 @@ export default async function UserDetailPage(props: {
       />
       {firstParam(sp.created) === "1" && (
         <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-          Đã tạo tài khoản. Gửi email đăng nhập và mật khẩu bạn vừa đặt cho người dùng qua kênh riêng.
+          Đã tạo tài khoản. Gửi email đăng nhập và mật khẩu tạm cho người dùng qua kênh riêng — họ sẽ phải đổi mật khẩu ở lần đăng nhập đầu.
         </div>
       )}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

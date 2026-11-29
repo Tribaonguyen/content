@@ -1,50 +1,69 @@
 "use client";
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff } from "lucide-react";
+import { Building2, Eye, EyeOff, Handshake, KeyRound, Receipt, ShieldCheck, TrendingUp, Wrench, type LucideIcon } from "lucide-react";
 import type { ActionResult } from "@/core/action";
 import type { Role } from "@/db/schema/core";
 import type { Tone } from "@/core/labels";
 import { Field, FormGrid, Input, Select } from "@/components/ui/Form";
-import { Badge } from "@/components/ui/Badge";
+import { cn } from "@/components/ui/cn";
 import { buttonClass } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { FormMessage, fieldError } from "@/components/ui/FormMessage";
 import { ScopePicker, type ScopeOption, type ScopeValue } from "./ScopePicker";
 import { OneTimePassword } from "./OneTimePassword";
 
-export type RoleOption = { value: Role; label: string; description: string; tone: Tone };
+export type RoleOption = { value: Role; label: string; short?: string; description: string; tone: Tone };
 type Created = { id: string; password: string };
 
+const ROLE_ICON: Record<Role, LucideIcon> = {
+  owner: KeyRound, sales: Handshake, investor: TrendingUp, manager: Building2,
+  accountant: Receipt, technician: Wrench, admin: ShieldCheck,
+};
+
+/** Chọn vai trò bằng THẺ LỚN: icon + tên + 1 dòng mô tả. Radio thật (name="role") để gửi form. */
 function RoleField({
   roles, role, setRole, error, locked,
 }: { roles: RoleOption[]; role: Role; setRole: (r: Role) => void; error?: string; locked?: boolean }) {
   const current = roles.find((r) => r.value === role);
   return (
-    <Field
-      label="Vai trò"
-      htmlFor="role"
-      required
-      error={error}
-      hint={locked ? "Bạn không thể tự đổi vai trò của chính mình." : undefined}
-    >
-      {locked && <input type="hidden" name="role" value={role} />}
-      <Select
-        id="role"
-        name={locked ? undefined : "role"}
-        value={role}
-        disabled={locked}
-        onChange={(e) => setRole(e.target.value as Role)}
-      >
-        {roles.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-      </Select>
-      {current && (
-        <p className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-          <Badge tone={current.tone} className="shrink-0">{current.label}</Badge>
-          <span>{current.description}</span>
-        </p>
+    <fieldset className="space-y-2">
+      <legend className="mb-2 text-sm font-medium text-slate-700">Vai trò <span className="text-red-500">*</span></legend>
+      {locked ? (
+        <>
+          <input type="hidden" name="role" value={role} />
+          <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+            <b>{current?.label ?? role}</b> — bạn không thể tự đổi vai trò của chính mình.
+          </p>
+        </>
+      ) : (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {roles.map((r) => {
+            const Icon = ROLE_ICON[r.value] ?? ShieldCheck;
+            const on = r.value === role;
+            return (
+              <label
+                key={r.value}
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3 transition-colors",
+                  on ? "border-brand-500 bg-brand-50" : "border-slate-200 bg-white hover:border-slate-300",
+                )}
+              >
+                <input type="radio" name="role" value={r.value} checked={on} onChange={() => setRole(r.value)} className="sr-only" />
+                <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", on ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-600")}>
+                  <Icon className="size-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-semibold text-slate-900">{r.label}</span>
+                  <span className="block text-xs leading-snug text-slate-500">{r.short ?? r.description}</span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
       )}
-    </Field>
+      {error && <p className="text-xs text-red-600">{error}</p>}
+    </fieldset>
   );
 }
 
@@ -72,7 +91,7 @@ function CreateUserInner({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [role, setRole] = useState<Role>(roles.find((r) => r.value === "manager")?.value ?? roles[0]?.value ?? "sales");
+  const [role, setRole] = useState<Role>(roles.find((r) => r.value === "owner")?.value ?? roles[0]?.value ?? "sales");
   const [mode, setMode] = useState<"generate" | "manual">("generate");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
@@ -83,7 +102,7 @@ function CreateUserInner({
       <div className="space-y-4">
         <FormMessage state={state} />
         <p className="text-sm text-slate-700">
-          Tài khoản <b>{email.trim().toLowerCase()}</b> đã sẵn sàng. Nhân viên đăng nhập bằng email và mật khẩu dưới đây.
+          Tài khoản <b>{email.trim().toLowerCase()}</b> đã sẵn sàng. Gửi email + mật khẩu tạm dưới đây cho người dùng; họ phải tự đặt mật khẩu mới ở lần đăng nhập đầu.
         </p>
         <OneTimePassword password={state.data.password} />
         <div className="flex flex-wrap gap-2">
@@ -109,8 +128,11 @@ function CreateUserInner({
           <Field label="Số điện thoại" htmlFor="phone" error={fieldError(state, "phone")}>
             <Input id="phone" name="phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" />
           </Field>
-          <RoleField roles={roles} role={role} setRole={setRole} error={fieldError(state, "role")} />
         </FormGrid>
+      </section>
+
+      <section>
+        <RoleField roles={roles} role={role} setRole={setRole} error={fieldError(state, "role")} />
       </section>
 
       <section className="space-y-3">
@@ -228,8 +250,11 @@ export function EditUserForm({
               <option value="0">Khóa tài khoản</option>
             </Select>
           </Field>
-          <RoleField roles={roleOptions} role={role} setRole={setRole} error={fieldError(state, "role")} locked={self} />
         </FormGrid>
+      </section>
+
+      <section>
+        <RoleField roles={roleOptions} role={role} setRole={setRole} error={fieldError(state, "role")} locked={self} />
       </section>
 
       <section className="space-y-3">
