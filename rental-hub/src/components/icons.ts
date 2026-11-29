@@ -2,6 +2,7 @@
 import {
   LayoutDashboard, Building2, DoorOpen, Users, FileSignature, Gauge, Receipt, NotebookPen, Settings,
   Wallet, Wrench, ShieldCheck, BarChart3, ClipboardList, Tags,
+  Handshake, Store, Database, TrendingUp, Target,
 } from "lucide-react";
 
 export const ICONS = {
@@ -20,6 +21,11 @@ export const ICONS = {
   chart: BarChart3,
   clipboard: ClipboardList,
   tags: Tags,
+  handshake: Handshake,
+  store: Store,
+  database: Database,
+  trending: TrendingUp,
+  target: Target,
 } as const;
 
 export type IconName = keyof typeof ICONS;

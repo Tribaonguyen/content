@@ -132,6 +132,81 @@ export const LOG_STATUS: Record<LogStatus, { label: string; tone: Tone }> = {
   resolved: { label: "Đã xử lý", tone: "green" },
 };
 
+// ===================== Giai đoạn 2: Sale · Nguồn ngoài · Đầu tư =====================
+
+export const LEAD_STAGE: Record<string, { label: string; tone: Tone }> = {
+  new: { label: "Mới", tone: "blue" },
+  contacted: { label: "Đã tư vấn", tone: "teal" },
+  viewing: { label: "Hẹn / đã xem", tone: "purple" },
+  negotiating: { label: "Đang chốt", tone: "amber" },
+  won: { label: "Đã chốt", tone: "green" },
+  lost: { label: "Thất bại", tone: "gray" },
+};
+
+export const LOST_REASONS: Record<string, string> = {
+  gia: "Giá cao", vi_tri: "Vị trí không hợp", da_thue_noi_khac: "Đã thuê nơi khác",
+  khong_lien_lac: "Không liên lạc được", het_nhu_cau: "Hết nhu cầu", khac: "Khác",
+};
+
+export const LISTING_STATUS: Record<string, { label: string; tone: Tone }> = {
+  available: { label: "Trống", tone: "green" },
+  soon: { label: "Sắp trống", tone: "orange" },
+  rented: { label: "Đã cho thuê", tone: "gray" },
+  inactive: { label: "Ngừng bán", tone: "red" },
+};
+
+export const IMPORT_SOURCE: Record<string, string> = {
+  paste: "Dán từ Google Sheet / Excel", csv: "File CSV", xlsx: "File Excel (.xlsx)", gsheet: "Link Google Sheet",
+};
+
+export const VIEWING_STATUS: Record<string, { label: string; tone: Tone }> = {
+  scheduled: { label: "Đã hẹn", tone: "blue" },
+  done: { label: "Đã xem", tone: "green" },
+  cancelled: { label: "Hủy", tone: "gray" },
+  no_show: { label: "Khách không đến", tone: "red" },
+};
+
+export const VIEWING_OUTCOME: Record<string, { label: string; tone: Tone }> = {
+  interested: { label: "Thích", tone: "green" },
+  considering: { label: "Cân nhắc", tone: "amber" },
+  rejected: { label: "Từ chối", tone: "red" },
+  deposited: { label: "Đặt cọc", tone: "purple" },
+};
+
+/** Lý do khách từ chối sau khi xem — dữ liệu vàng để sửa phòng/chỉnh giá. */
+export const REJECT_REASONS: Record<string, string> = {
+  gia: "Giá cao", cua_so: "Không có / cửa sổ nhỏ", dien_tich: "Diện tích nhỏ", am_moc: "Ẩm mốc / có mùi",
+  gio_giac: "Giờ giấc", xa: "Xa chỗ làm / học", an_ninh: "An ninh", noi_that: "Nội thất cũ / thiếu",
+  anh_sai: "Ảnh không đúng thực tế", on_ao: "Ồn ào", khac: "Khác",
+};
+
+export const DEAL_STATUS: Record<string, { label: string; tone: Tone }> = {
+  deposited: { label: "Đã cọc", tone: "amber" },
+  signed: { label: "Đã ký HĐ", tone: "green" },
+  cancelled: { label: "Hủy cọc", tone: "red" },
+};
+
+export const COMMISSION_STATUS: Record<string, { label: string; tone: Tone }> = {
+  pending: { label: "Chờ nhận", tone: "orange" },
+  partial: { label: "Nhận một phần", tone: "amber" },
+  received: { label: "Đã nhận", tone: "green" },
+  cancelled: { label: "Hủy", tone: "gray" },
+};
+
+export const INVESTMENT_MODEL: Record<string, string> = {
+  master_lease: "Thuê nhà → Cải tạo → Cho thuê lại",
+  own_build: "Xây mới trên đất sở hữu",
+  purchase: "Mua nhà → Cải tạo → Cho thuê",
+};
+
+export const INVESTMENT_STATUS: Record<string, { label: string; tone: Tone }> = {
+  draft: { label: "Nháp", tone: "gray" },
+  evaluating: { label: "Đang thẩm định", tone: "blue" },
+  approved: { label: "Duyệt đầu tư", tone: "green" },
+  rejected: { label: "Loại", tone: "red" },
+  operating: { label: "Đang vận hành", tone: "teal" },
+};
+
 /** Danh sách ngân hàng phổ biến (mã BIN cho VietQR). */
 export const BANKS: { bin: string; code: string; name: string }[] = [
   { bin: "970436", code: "VCB", name: "Vietcombank" },

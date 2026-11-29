@@ -45,6 +45,7 @@ export const DEMO = {
   accountant: "ketoan@demo.vn",
   technician: "kythuat@demo.vn",
   sales: "sales@demo.vn",
+  sales2: "sales2@demo.vn",
   investorAP: "cdt.anphat@demo.vn",
   investorBM: "cdt.binhminh@demo.vn",
 } as const;

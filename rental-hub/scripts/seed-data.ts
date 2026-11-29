@@ -103,7 +103,8 @@ export async function seedDemo(db: DB) {
   await mkUser("quanly.binhminh@demo.vn", "Phạm Thu Hà", "manager", [{ buildingId: blds[2].id }]);
   await mkUser("ketoan@demo.vn", "Trần Ngọc Kế", "accountant", [{ investorId: ap.id }, { investorId: bm.id }]);
   const tech = await mkUser("kythuat@demo.vn", "Võ Đức Thợ", "technician", [{ investorId: ap.id }]);
-  await mkUser("sales@demo.vn", "Ngô Gia Bán", "sales", [{ investorId: ap.id }, { investorId: bm.id }]);
+  const sales1 = await mkUser("sales@demo.vn", "Ngô Gia Bán", "sales", [{ investorId: ap.id }, { investorId: bm.id }]);
+  const sales2 = await mkUser("sales2@demo.vn", "Trần Thu Sương", "sales", [{ investorId: ap.id }, { investorId: bm.id }]);
   await mkUser("cdt.anphat@demo.vn", "Ông An Phát", "investor", [{ investorId: ap.id }]);
   await mkUser("cdt.binhminh@demo.vn", "Bà Bình Minh", "investor", [{ investorId: bm.id }]);
 
@@ -316,8 +317,145 @@ export async function seedDemo(db: DB) {
     { buildingId: td.id, roomId: null, category: "note", title: "Thông báo cắt nước", content: "Cắt nước 8h–12h ngày 30/11 để bảo trì bơm.", severity: "normal", status: null, occurredAt: new Date("2026-11-25T08:00:00+07:00"), createdBy: admin.id },
   ]);
 
+  // ===== Giai đoạn 2: chính sách sale của tòa, nguồn nhà ngoài, khách tiềm năng =====
+  const stats2 = await seedSalesDemo(db, { blds, mgrAP, sales1, sales2, admin });
+
   console.log(`✔ Seed xong: 2 CĐT · ${blds.length} tòa · ${roomCount} phòng · ${contractCount} hợp đồng · ${invoiceCount} hóa đơn`);
+  console.log(`  Sale: ${stats2.partners} đối tác nguồn ngoài · ${stats2.listings} tin · ${stats2.leads} khách tiềm năng`);
   console.log("  Đăng nhập: admin@demo.vn / demo1234");
 }
 
 
+
+
+// =====================================================================================
+// GIAI ĐOẠN 2 — Sale phòng & nguồn nhà ngoài (tên đối tác, địa chỉ, SĐT đều GIẢ LẬP)
+// =====================================================================================
+async function seedSalesDemo(
+  db: DB,
+  ctx: { blds: { id: string; code: string }[]; mgrAP: { id: string }; sales1: { id: string }; sales2: { id: string }; admin: { id: string } },
+) {
+  const { eq } = await import("drizzle-orm");
+  for (const b of ctx.blds) {
+    await db.update(s.buildings).set({
+      salesCommissionPct: b.code === "TD01" ? 40 : 50,
+      salesNote: b.code === "TD01"
+        ? "Cọc 1 tháng · ưu tiên sinh viên · không nuôi thú cưng"
+        : "Cọc 1 tháng · HĐ tối thiểu 6 tháng · xem phòng 8h–21h, gọi quản lý trước 30 phút",
+    }).where(eq(s.buildings.id, b.id));
+  }
+
+  const partnerDefs = [
+    { name: "Nhà Xinh Bình Thạnh (demo)", contactName: "Chị Hạnh", phone: "0900123001", defaultCommissionText: "40–80% tháng đầu", defaultCommissionPct: 40, policyNote: "Cọc 1 tháng · không xe điện · khách bỏ cọc không chia hoa hồng" },
+    { name: "Chuỗi CHDV Sông Xanh (demo)", contactName: "Anh Tùng", phone: "0900123002", defaultCommissionText: "50% tháng đầu", defaultCommissionPct: 50, policyNote: "HĐ 12 tháng giảm 5% · nhận người nước ngoài" },
+    { name: "Môi giới Phú Nhuận (demo)", contactName: "Chị Mai", phone: "0900123003", defaultCommissionText: "30% tháng đầu", defaultCommissionPct: 30, policyNote: "Báo trước 1 ngày để lấy chìa khóa" },
+  ];
+  const partners = await db.insert(s.externalPartners).values(partnerDefs.map((p) => ({ ...p, createdBy: ctx.admin.id }))).returning();
+
+  type L = { p: number; code: string; addr: string; d: string; ward?: string; zone?: string; type: string; area: number; price: number; feat: Record<string, string>; avail?: string | null; status?: s.ListingStatus };
+  const L: L[] = [
+    { p: 0, code: "501", addr: "12/3 Xô Viết Nghệ Tĩnh", d: "Bình Thạnh", ward: "Phường Thạnh Mỹ Tây", type: "studio", area: 22, price: 3_800_000, feat: { window: "troi", furniture: "full", pet: "khong", ev: "khong" }, avail: "2026-12-01" },
+    { p: 0, code: "G03", addr: "12/3 Xô Viết Nghệ Tĩnh", d: "Bình Thạnh", ward: "Phường Thạnh Mỹ Tây", type: "studio", area: 20, price: 3_800_000, feat: { window: "khong", furniture: "full", pet: "khong" }, avail: "2026-12-01" },
+    { p: 0, code: "201", addr: "12/3 Xô Viết Nghệ Tĩnh", d: "Bình Thạnh", ward: "Phường Thạnh Mỹ Tây", type: "duplex", area: 30, price: 4_800_000, feat: { window: "troi", furniture: "full", balcony: "khong" }, avail: "2026-12-01" },
+    { p: 0, code: "G01", addr: "47 Bùi Đình Túy", d: "Bình Thạnh", ward: "Phường Bình Thạnh", type: "studio", area: 24, price: 5_000_000, feat: { window: "troi", furniture: "full", pet: "co" } },
+    { p: 0, code: "303", addr: "534 Điện Biên Phủ", d: "Bình Thạnh", ward: "Phường Thạnh Mỹ Tây", type: "duplex", area: 32, price: 5_000_000, feat: { window: "troi", furniture: "full" } },
+    { p: 0, code: "302", addr: "88 Diên Hồng", d: "Bình Thạnh", ward: "Phường Bình Thạnh", type: "1pn", area: 35, price: 6_000_000, feat: { window: "troi", balcony: "co", furniture: "full" } },
+    { p: 0, code: "401", addr: "47 Bùi Đình Túy", d: "Bình Thạnh", ward: "Phường Bình Thạnh", type: "2pn", area: 50, price: 8_000_000, feat: { window: "troi", balcony: "co", furniture: "full", pet: "co" }, avail: "2026-12-01" },
+    { p: 1, code: "106", addr: "1269 Văn Tiến Dũng", d: "Bình Chánh", ward: "Xã Bình Hưng", type: "1pn", area: 23, price: 5_800_000, feat: { window: "troi", furniture: "full", foreigner: "co" } },
+    { p: 1, code: "208", addr: "1269 Văn Tiến Dũng", d: "Bình Chánh", ward: "Xã Bình Hưng", type: "studio", area: 18, price: 4_200_000, feat: { window: "troi", furniture: "full" } },
+    { p: 1, code: "G02", addr: "35 Võ Văn Tần", d: "Quận 3", ward: "Phường Xuân Hòa", type: "1pn", area: 40, price: 9_500_000, feat: { window: "troi", furniture: "full", foreigner: "co", washer: "rieng" } },
+    { p: 1, code: "502", addr: "35 Võ Văn Tần", d: "Quận 3", ward: "Phường Xuân Hòa", type: "1pn", area: 35, price: 10_000_000, feat: { window: "troi", balcony: "co", furniture: "full", foreigner: "co" }, avail: "2026-12-08" },
+    { p: 1, code: "401", addr: "35 Võ Văn Tần", d: "Quận 3", ward: "Phường Xuân Hòa", type: "1pn", area: 40, price: 10_500_000, feat: { window: "troi", furniture: "full", foreigner: "co" } },
+    { p: 1, code: "305", addr: "21 Nguyễn Trọng Tuyển", d: "Tân Bình", ward: "Phường Tân Sơn Hòa", type: "studio", area: 25, price: 5_500_000, feat: { window: "troi", furniture: "full", washer: "rieng" } },
+    { p: 1, code: "702", addr: "21 Nguyễn Trọng Tuyển", d: "Tân Bình", ward: "Phường Tân Sơn Hòa", type: "duplex", area: 35, price: 6_800_000, feat: { window: "troi", furniture: "full", pet: "co" } },
+    { p: 2, code: "102", addr: "108 Võ Duy Ninh", d: "Bình Thạnh", ward: "Phường Thạnh Mỹ Tây", type: "studio", area: 15, price: 6_500_000, feat: { window: "khong", furniture: "full" } },
+    { p: 2, code: "3A", addr: "77 Phan Xích Long", d: "Phú Nhuận", ward: "Phường Cầu Kiệu", type: "studio", area: 28, price: 6_200_000, feat: { window: "troi", furniture: "full", pet: "co" } },
+    { p: 2, code: "4B", addr: "77 Phan Xích Long", d: "Phú Nhuận", ward: "Phường Cầu Kiệu", type: "1pn", area: 38, price: 7_800_000, feat: { window: "troi", balcony: "co", furniture: "full" }, avail: "2026-12-15" },
+    { p: 2, code: "201", addr: "15 Huỳnh Văn Bánh", d: "Phú Nhuận", ward: "Phường Phú Nhuận", type: "studio", area: 22, price: 5_200_000, feat: { window: "gieng_troi", furniture: "co_ban" } },
+    { p: 2, code: "P5", addr: "9 Nguyễn Văn Bảo", d: "Gò Vấp", ward: "Phường Hạnh Thông", zone: "Gò Vấp – quanh ĐH Công nghiệp", type: "phong_tro", area: 16, price: 3_200_000, feat: { window: "troi", furniture: "co_ban", pet: "khong" } },
+    { p: 2, code: "P8", addr: "9 Nguyễn Văn Bảo", d: "Gò Vấp", ward: "Phường Hạnh Thông", zone: "Gò Vấp – quanh ĐH Công nghiệp", type: "phong_tro", area: 18, price: 3_500_000, feat: { window: "troi", furniture: "co_ban" } },
+    { p: 2, code: "301", addr: "120 Quang Trung", d: "Gò Vấp", ward: "Phường Gò Vấp", zone: "Gò Vấp – quanh ĐH Công nghiệp", type: "studio", area: 24, price: 4_600_000, feat: { window: "troi", furniture: "full" } },
+    { p: 2, code: "A2", addr: "18 Đường số 6", d: "Thủ Đức", ward: "Phường Linh Xuân", zone: "Thủ Đức – Làng Đại học", type: "phong_tro", area: 18, price: 2_900_000, feat: { window: "troi", furniture: "co_ban" } },
+    { p: 2, code: "B4", addr: "18 Đường số 6", d: "Thủ Đức", ward: "Phường Linh Xuân", zone: "Thủ Đức – Làng Đại học", type: "phong_tro", area: 20, price: 3_100_000, feat: { window: "troi", furniture: "co_ban" }, status: "rented" },
+    { p: 1, code: "105", addr: "1269 Văn Tiến Dũng", d: "Bình Chánh", ward: "Xã Bình Hưng", type: "1pn", area: 24, price: 5_600_000, feat: { window: "troi", furniture: "full" }, status: "rented" },
+  ];
+  const fold = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const listings = await db.insert(s.externalListings).values(L.map((l) => ({
+    partnerId: partners[l.p].id,
+    dedupeKey: `${fold(l.addr)}#${fold(l.code)}`,
+    externalCode: l.code,
+    buildingName: `${l.addr}`,
+    address: `${l.addr}, ${l.ward ?? ""}, ${l.d}`.replace(", ,", ","),
+    wardNew: l.ward ?? null,
+    districtOld: l.d,
+    marketZone: l.zone ?? null,
+    propertyType: l.type === "phong_tro" ? "nha_tro" : "chdv",
+    roomType: l.type,
+    areaM2: l.area,
+    price: l.price,
+    depositMonths: 1,
+    serviceFeeNote: "Điện 4.000đ/kWh · nước 100k/người · wifi 100k/phòng · xe 100k/chiếc",
+    status: l.status ?? (l.avail ? "soon" : "available"),
+    availableFrom: l.avail ?? null,
+    features: l.feat,
+    createdBy: ctx.admin.id,
+  }))).returning();
+
+  const roomsAll = await db.select().from(s.rooms);
+  const vacant = roomsAll.filter((r) => r.status === "vacant" || r.status === "notice");
+
+  const leadDefs = [
+    { fullName: "Phạm Minh Khoa", phone: "0900456001", source: "facebook", segment: "di_lam", budgetMin: 4_000_000, budgetMax: 5_000_000, desiredAreas: ["Bình Thạnh", "Phú Nhuận"], roomTypes: ["studio"], workplace: "Pico Plaza", moveInDate: "2026-12-05", occupants: 1, vehicles: 1, needs: { mustHave: { window: "troi" } }, stage: "contacted", owner: ctx.sales1.id },
+    { fullName: "Lê Thảo Vy", phone: "0900456002", source: "tiktok", segment: "cap_doi", budgetMin: 5_000_000, budgetMax: 6_500_000, desiredAreas: ["Bình Thạnh"], roomTypes: ["1pn", "duplex"], workplace: "Landmark 81", moveInDate: "2026-12-10", occupants: 2, vehicles: 2, needs: { mustHave: { furniture: "full" }, niceToHave: { balcony: "co" } }, stage: "viewing", owner: ctx.sales1.id },
+    { fullName: "Nguyễn Hoàng Long", phone: "0900456003", source: "zalo", segment: "sinh_vien", budgetMin: 2_500_000, budgetMax: 3_500_000, desiredAreas: ["Thủ Đức", "Gò Vấp"], roomTypes: ["phong_tro"], workplace: "Làng ĐH Thủ Đức", moveInDate: "2026-12-01", occupants: 2, vehicles: 2, needs: {}, stage: "new", owner: ctx.sales2.id },
+    { fullName: "Trần Quốc Bảo", phone: "0900456004", source: "ctv", segment: "nuoc_ngoai", budgetMin: 8_000_000, budgetMax: 11_000_000, desiredAreas: ["Quận 3", "Bình Thạnh"], roomTypes: ["1pn"], workplace: "Quận 1", moveInDate: "2026-12-15", occupants: 1, vehicles: 0, needs: { mustHave: { foreigner: "co", furniture: "full" } }, stage: "negotiating", owner: ctx.sales2.id },
+    { fullName: "Đỗ Ngọc Hân", phone: "0900456005", source: "gioi_thieu", segment: "di_lam", budgetMin: 4_500_000, budgetMax: 5_500_000, desiredAreas: ["Gò Vấp"], roomTypes: ["studio", "1pn"], workplace: "Etown Cộng Hòa", moveInDate: "2026-12-01", occupants: 1, vehicles: 1, needs: { mustHave: { pet: "co" } }, stage: "new", owner: null },
+    { fullName: "Võ Thanh Tâm", phone: "0900456006", source: "facebook", segment: "di_lam", budgetMin: 5_000_000, budgetMax: 6_000_000, desiredAreas: ["Bình Thạnh"], roomTypes: ["studio", "duplex"], workplace: "Văn Thánh", moveInDate: "2026-11-20", occupants: 1, vehicles: 1, needs: {}, stage: "won", owner: ctx.sales1.id },
+    { fullName: "Bùi Gia Huy", phone: "0900456007", source: "website", segment: "gia_dinh", budgetMin: 7_000_000, budgetMax: 9_000_000, desiredAreas: ["Phú Nhuận", "Tân Bình"], roomTypes: ["2pn", "1pn"], workplace: "Sân bay Tân Sơn Nhất", moveInDate: "2027-01-05", occupants: 3, vehicles: 2, needs: { mustHave: { window: "troi" } }, stage: "contacted", owner: ctx.sales2.id },
+    { fullName: "Hồ Mỹ Linh", phone: "0900456008", source: "tiktok", segment: "di_lam", budgetMin: 3_500_000, budgetMax: 4_500_000, desiredAreas: ["Gò Vấp", "Bình Thạnh"], roomTypes: ["studio"], workplace: "ĐH Công nghiệp TP.HCM", moveInDate: "2026-12-03", occupants: 1, vehicles: 1, needs: {}, stage: "lost", owner: ctx.sales1.id, lostReason: "da_thue_noi_khac" },
+  ];
+  const now = Date.now();
+  const leadRows = [];
+  for (const [i, d] of leadDefs.entries()) {
+    const { owner, lostReason, ...rest } = d as typeof d & { lostReason?: string };
+    const [lead] = await db.insert(s.leads).values({
+      ...rest, needs: rest.needs as { mustHave?: Record<string, string>; niceToHave?: Record<string, string> },
+      stage: rest.stage as s.LeadStage, phoneNormalized: rest.phone, ownerId: owner, ownedSince: owner ? new Date(now - (i + 1) * 86400000) : null,
+      lostReason: lostReason ?? null, lastActivityAt: new Date(now - i * 3600000 * 7), createdBy: owner ?? ctx.admin.id,
+      createdAt: new Date(now - (i + 2) * 86400000),
+    }).returning();
+    leadRows.push(lead);
+    await db.insert(s.leadActivities).values({ leadId: lead.id, type: "note", content: `Khách hỏi qua ${rest.source}: cần ${rest.roomTypes.join("/")} khu ${rest.desiredAreas.join(", ")}, ngân sách ${(rest.budgetMax / 1e6).toFixed(1)}tr`, userId: owner ?? ctx.admin.id, createdAt: new Date(now - (i + 2) * 86400000) });
+  }
+
+  // Lịch xem + phản hồi
+  const vy = leadRows[1], bao = leadRows[3], tam = leadRows[5];
+  const bt = listings.find((l) => l.externalCode === "302")!;
+  const q3 = listings.find((l) => l.externalCode === "G02")!;
+  await db.insert(s.viewings).values([
+    { leadId: vy.id, itemType: "listing", listingId: bt.id, scheduledAt: new Date(now - 86400000), salesId: ctx.sales1.id, status: "done", outcome: "considering", rejectReasons: ["gia"], feedback: "Thích ban công, chê giá hơi cao so với ngân sách" },
+    { leadId: vy.id, itemType: "listing", listingId: listings.find((l) => l.externalCode === "303")!.id, scheduledAt: new Date(now + 86400000), salesId: ctx.sales1.id, status: "scheduled" },
+    { leadId: bao.id, itemType: "listing", listingId: q3.id, scheduledAt: new Date(now - 2 * 86400000), salesId: ctx.sales2.id, status: "done", outcome: "interested", feedback: "Rất thích, đang xin công ty duyệt ngân sách" },
+  ]);
+  // Giữ chỗ cho khách Bảo
+  await db.insert(s.roomHolds).values({ itemType: "listing", listingId: q3.id, leadId: bao.id, salesId: ctx.sales2.id, expiresAt: new Date(now + 2 * 3600000), note: "Khách hẹn chuyển cọc chiều nay" });
+  // Chốt phòng: khách Tâm thuê 1 phòng nội bộ còn trống ở BT01 (đã cọc, chờ ký HĐ) + 1 deal nguồn ngoài tháng trước
+  const btRoom = vacant.find((r) => r.buildingId === ctx.blds[1].id) ?? vacant[0];
+  if (btRoom) {
+    await db.insert(s.deals).values({
+      leadId: tam.id, itemType: "room", roomId: btRoom.id, buildingId: btRoom.buildingId, status: "deposited",
+      rentAmount: btRoom.listPrice, depositAmount: btRoom.listPrice, depositReceivedBy: "Công ty", termMonths: 12, moveInDate: "2026-12-01",
+      commissionPct: 50, commissionAmount: Math.round(btRoom.listPrice * 0.5), salesShareAmount: Math.round(btRoom.listPrice * 0.5 * 0.6),
+      salesId: ctx.sales1.id, closedAt: "2026-11-26", createdBy: ctx.sales1.id,
+    });
+  }
+  const g01 = listings.find((l) => l.externalCode === "G01")!;
+  await db.insert(s.deals).values({
+    leadId: leadRows[7].id, itemType: "listing", listingId: g01.id, partnerId: g01.partnerId, status: "signed",
+    rentAmount: 5_000_000, depositAmount: 5_000_000, depositReceivedBy: "Đối tác", termMonths: 12, moveInDate: "2026-11-01",
+    commissionPct: 60, commissionAmount: 3_000_000, commissionReceived: 3_000_000, commissionStatus: "received", salesShareAmount: 1_800_000,
+    salesId: ctx.sales1.id, closedAt: "2026-10-28", createdBy: ctx.sales1.id, note: "Deal mẫu tháng 10 (khách cũ đã thuê nơi khác lần này)",
+  });
+
+  return { partners: partners.length, listings: listings.length, leads: leadRows.length };
+}

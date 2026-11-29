@@ -10,8 +10,11 @@ import customers from "./customers/manifest";
 import billing from "./billing/manifest";
 import logbook from "./logbook/manifest";
 import settings from "./settings/manifest";
+import sales from "./sales/manifest";
+import sources from "./sources/manifest";
+import investment from "./investment/manifest";
 
-export const MODULES: ModuleManifest[] = [properties, customers, billing, logbook, settings];
+export const MODULES: ModuleManifest[] = [properties, customers, billing, logbook, sales, sources, investment, settings];
 
 const allowed = <P,>(user: SessionUser, sections: Section<P>[]) =>
   sections.filter((s) => roleCan(user.role, s.permission)).sort((a, b) => a.order - b.order);

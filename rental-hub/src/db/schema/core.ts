@@ -45,6 +45,10 @@ export const buildings = pgTable("buildings", {
   bankBin: text("bank_bin"), // mã BIN ngân hàng (VietQR)
   bankAccountNo: text("bank_account_no"),
   bankAccountName: text("bank_account_name"),
+  // Bán hàng: tòa có cho đội sale phân phối không, hoa hồng sale (% 1 tháng tiền phòng), chính sách gửi sale
+  allowDistribution: boolean("allow_distribution").notNull().default(true),
+  salesCommissionPct: integer("sales_commission_pct"),
+  salesNote: text("sales_note"),
   managerName: text("manager_name"),
   managerPhone: text("manager_phone"),
   note: text("note"),

@@ -13,7 +13,7 @@ Giao diện tiếng Việt, mobile-first (dùng trên điện thoại & máy tí
 ## Cấu trúc
 ```
 src/
-  db/schema/        core.ts · customers.ts · billing.ts · logbook.ts   ← CHỈ LEAD SỬA
+  db/schema/        core.ts · customers.ts · billing.ts · logbook.ts · sources.ts · sales.ts · investment.ts   ← CHỈ LEAD SỬA
   db/index.ts       getDb() (server-only)      db/client.ts (dùng cho script/test)
   core/             auth/session.ts (requireUser, can, assertCan, requirePermission)
                     scope.ts (accessibleBuildingIds, scopeFilter, assertBuildingAccess, assertRoomAccess)
@@ -21,6 +21,8 @@ src/
                     activity.ts (logActivity) · audit.ts (writeAudit) · room-status.ts (setRoomStatus)
                     storage.ts (saveAttachment, attachmentUrl) · action.ts (ActionResult, toActionError, formToObject)
                     modules.ts (hợp đồng module) · errors.ts · config.ts
+                    inventory.ts (searchInventory, getInventoryItem, getInventoryItemsByRefs) + inventory-logic.ts (InventoryItem, bộ lọc, foldVietnamese, normalizeDistrict)
+                    market.ts (marketStats, suggestRent, loadMarketPoints) + market-logic.ts (percentile, aggregateMarket)
   components/ui/    Button, ButtonLink, Card, CardHeader, CardBody, Badge, LabelBadge, Input, Select, Textarea, Field,
                     FormGrid, Checkbox, Table/THead/TBody/TR/TH/TD, PageHeader, EmptyState, StatCard, TabLinks, InfoList
                     (client) SubmitButton, FormMessage + fieldError         ← CHỈ LEAD SỬA
@@ -37,6 +39,9 @@ src/
 | billing | `/billing?buildingId=&period=` · `/billing/services?buildingId=` · `/billing/readings?buildingId=&period=` · `/invoices?buildingId=&period=&status=` · `/invoices/[id]` · `/print/invoices/[id]` (trang in, ngoài khung app: `src/app/print/invoices/[id]/page.tsx`) · `/api/invoices/export?buildingId=&period=` |
 | logbook | `/logbook?buildingId=&roomId=&category=&status=` · `/logbook/new?buildingId=&roomId=` · `/logbook/[id]` |
 | settings | `/settings` · `/settings/investors` · `/settings/investors/new` · `/settings/investors/[id]` · `/settings/users` · `/settings/users/new` · `/settings/users/[id]` · `/settings/audit` |
+| sources | `/sources` · `/sources/partners/new` · `/sources/partners/[id]` · `/sources/import?partnerId=` · `/sources/import/[batchId]` · `/sources/listings/[id]` · `/market` |
+| sales | `/sales` · `/sales/inventory` · `/sales/inventory/[kind]/[id]` (kind = room \| listing) · `/sales/leads` · `/sales/leads/new` · `/sales/leads/[id]` · `/sales/viewings` · `/sales/deals` · **`/s/[token]`** (trang CÔNG KHAI gửi khách, ngoài khung app: `src/app/s/[token]/page.tsx`, proxy cho qua) |
+| investment | `/investment` · `/investment/new` · `/investment/[id]` · `/investment/[id]/edit` · `/print/investment/[id]` (hồ sơ in/PDF, ngoài khung app) |
 
 ## Hợp đồng module (plugin)
 Mỗi module khai báo `src/modules/<id>/manifest.ts` (type `ModuleManifest` trong `core/modules.ts`):
@@ -103,6 +108,10 @@ export async function createX(_prev: ActionResult, fd: FormData): Promise<Action
 - Lỗi Postgres bị Drizzle bọc trong `cause` → dùng `pgErrorCode(err)` (core/action.ts) để lấy mã (vd `23505` = trùng).
 - Kiểm tra quyền theo CĐT: `canAccessInvestor(user, investorId)` (core/scope.ts).
 - Người dùng tự đổi mật khẩu: `/account`.
+- **Mặt hàng bán** = phòng nội bộ (`rooms`) hoặc tin nguồn ngoài (`external_listings`): luôn đi qua `InventoryItem` (core/inventory). `itemType`/`kind` = `"room" | "listing"`.
+- **Không bao giờ** đưa `addressFull`, `floorPrice`, `contactNote`, `salesNote`, `commission*` ra trang công khai `/s/[token]` — chỉ `addressApprox`, giá, diện tích, đặc điểm, ảnh.
+- Phòng nội bộ trong kho bán chỉ gồm tòa `allowDistribution = true`, phòng `vacant`/`notice`, trong PHẠM VI của user.
+- Giá thị trường: "closed" = giá chốt HĐ thật; "asking" = giá rao. Nhóm < 3 mẫu giá chốt bị ẩn với người không phải admin.
 
 ## Kiểm thử & chạy
 - Logic thuần → `logic.ts` + `logic.test.ts`. Truy vấn/nghiệp vụ có CSDL → test tích hợp:

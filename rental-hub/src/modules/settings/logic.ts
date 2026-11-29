@@ -31,6 +31,15 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   "logbook.resolve": "Xử lý/đóng sự cố",
   "user.manage": "Quản lý tài khoản, phân quyền & nhật ký kiểm toán",
   "investor.manage": "Quản lý chủ đầu tư",
+  "sales.view": "Xem kho phòng bán (nội bộ + nguồn ngoài)",
+  "lead.manage": "Tạo/chăm sóc khách tiềm năng, gửi phòng, hẹn xem, giữ chỗ",
+  "lead.view_all": "Xem & phân công khách của mọi sale",
+  "deal.view": "Xem chốt phòng & hoa hồng",
+  "deal.manage": "Ghi nhận chốt phòng, cập nhật hoa hồng",
+  "source.manage": "Quản lý đối tác & nhập nguồn nhà ngoài",
+  "market.view": "Xem dữ liệu giá thị trường",
+  "investment.view": "Xem kế hoạch đầu tư",
+  "investment.manage": "Lập/sửa kế hoạch đầu tư",
 };
 
 /** Nhóm quyền để hiển thị ma trận cho dễ đọc. Mỗi quyền thuộc đúng 1 nhóm (có test). */
@@ -39,17 +48,19 @@ export const PERMISSION_GROUPS: { label: string; permissions: Permission[] }[] =
   { label: "Khách thuê & hợp đồng", permissions: ["tenant.view", "tenant.view_sensitive", "tenant.manage", "contract.view", "contract.manage"] },
   { label: "Dịch vụ, chỉ số & hóa đơn", permissions: ["service.manage", "reading.record", "invoice.view", "invoice.manage", "payment.record"] },
   { label: "Nhật ký vận hành", permissions: ["logbook.view", "logbook.write", "logbook.resolve"] },
+  { label: "Sale phòng & nguồn nhà", permissions: ["sales.view", "lead.manage", "lead.view_all", "deal.view", "deal.manage", "source.manage", "market.view"] },
+  { label: "Kế hoạch đầu tư", permissions: ["investment.view", "investment.manage"] },
   { label: "Quản trị", permissions: ["user.manage", "investor.manage"] },
 ];
 
 /** Mô tả ngắn quyền của từng vai trò (hiện khi chọn vai trò). */
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   admin: "Toàn quyền trên mọi chủ đầu tư và tòa nhà; quản lý tài khoản, phân quyền, chủ đầu tư.",
-  investor: "Chỉ XEM tòa, phòng, khách thuê, hợp đồng, hóa đơn, nhật ký thuộc CĐT của mình. Không sửa được dữ liệu.",
-  manager: "Vận hành tòa: phòng, khách thuê, hợp đồng & cọc, chỉ số, hóa đơn, thu tiền, nhật ký sự cố.",
-  accountant: "Lập/phát hành hóa đơn, ghi nhận thu tiền; xem khách thuê (kể cả thông tin nhạy cảm) và hợp đồng.",
+  investor: "Chỉ XEM tòa, phòng, khách thuê, hợp đồng, hóa đơn, nhật ký, kế hoạch đầu tư thuộc CĐT của mình; xem giá thị trường. Không sửa được dữ liệu.",
+  manager: "Vận hành tòa: phòng, khách thuê, hợp đồng & cọc, chỉ số, hóa đơn, thu tiền, nhật ký sự cố; quản lý đội sale, nguồn nhà ngoài; xem kế hoạch đầu tư.",
+  accountant: "Lập/phát hành hóa đơn, ghi nhận thu tiền; xem khách thuê (kể cả thông tin nhạy cảm), hợp đồng, chốt phòng & hoa hồng.",
   technician: "Ghi chỉ số điện nước; ghi và xử lý nhật ký sự cố, bảo trì.",
-  sales: "Xem tòa, phòng (trống/sắp trống) và khách thuê để tư vấn; không thấy thông tin nhạy cảm.",
+  sales: "Bán phòng: kho phòng nội bộ + nguồn ngoài, khách tiềm năng của mình, gửi phòng, hẹn xem, giữ chỗ, chốt & hoa hồng; không thấy thông tin nhạy cảm của khách thuê.",
 };
 
 /** Nhãn hành động trong nhật ký kiểm toán (không có → hiển thị mã gốc). */
