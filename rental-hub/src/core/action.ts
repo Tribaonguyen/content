@@ -20,12 +20,23 @@ export function toActionError(err: unknown): { ok: false; error: string; fieldEr
   if (err instanceof BusinessError || err instanceof ForbiddenError || err instanceof NotFoundError) {
     return { ok: false, error: err.message };
   }
-  // Lỗi vi phạm ràng buộc unique của Postgres
-  if (err && typeof err === "object" && "code" in err && (err as { code?: string }).code === "23505") {
+  // Lỗi vi phạm ràng buộc unique của Postgres (Drizzle có thể bọc lỗi gốc trong `cause`)
+  if (pgErrorCode(err) === "23505") {
     return { ok: false, error: "Dữ liệu bị trùng (mã đã tồn tại)." };
   }
   console.error("[action error]", err);
   return { ok: false, error: "Có lỗi xảy ra, vui lòng thử lại." };
+}
+
+/** Lấy mã lỗi Postgres (vd "23505" = trùng unique), kể cả khi bị bọc trong `cause`. */
+export function pgErrorCode(err: unknown): string | undefined {
+  let cur: unknown = err;
+  for (let i = 0; i < 5 && cur && typeof cur === "object"; i++) {
+    const code = (cur as { code?: unknown }).code;
+    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) return code;
+    cur = (cur as { cause?: unknown }).cause;
+  }
+  return undefined;
 }
 
 /** Đọc FormData thành object string (bỏ chuỗi rỗng → undefined). */

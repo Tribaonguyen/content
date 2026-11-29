@@ -8,15 +8,15 @@ import { formatVND } from "@/core/format";
 import { generateInvoicesAction } from "../actions";
 
 /** Nút "Lập hóa đơn kỳ này" + báo cáo kết quả (tạo / bỏ qua / thiếu chỉ số). */
-export function GenerateInvoicesForm({ buildingId, period, readingsHref }: { buildingId: string; period: string; readingsHref: string }) {
+export function GenerateInvoicesForm({ buildingId, period, readingsHref, pending }: { buildingId: string; period: string; readingsHref: string; pending: number }) {
   const [state, action] = useActionState(generateInvoicesAction, null);
   const report = state?.ok ? state.data : undefined;
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="buildingId" value={buildingId} />
       <input type="hidden" name="period" value={period} />
-      <SubmitButton className="w-full" pendingText="Đang lập hóa đơn...">
-        <FilePlus2 className="size-4" /> Lập hóa đơn kỳ này
+      <SubmitButton className="w-full" pendingText="Đang lập hóa đơn..." {...(pending === 0 ? { disabled: true } : {})} variant={pending === 0 ? "secondary" : "primary"}>
+        <FilePlus2 className="size-4" /> {pending === 0 ? "Đã lập đủ hóa đơn" : `Lập hóa đơn kỳ này (${pending})`}
       </SubmitButton>
       <FormMessage state={state} />
       {report && (

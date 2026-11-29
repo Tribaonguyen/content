@@ -22,7 +22,7 @@ export async function createLogEntryAction(_prev: ActionResult, fd: FormData): P
   redirect(`/logbook/${id}`);
 }
 
-export async function startLogEntryAction(id: string, _prev: ActionResult, _fd: FormData): Promise<ActionResult> {
+export async function startLogEntryAction(id: string): Promise<ActionResult> {
   const user = await requireUser();
   try {
     await startLogEntry(user, id);

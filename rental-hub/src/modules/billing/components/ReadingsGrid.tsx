@@ -245,7 +245,7 @@ export function ReadingsGrid({ buildingId, period, rooms }: { buildingId: string
               {errorCount > 0 && <> · <b className="text-red-600">{errorCount} lỗi</b></>}
               {warnCount > 0 && <> · <b className="text-amber-700">{warnCount} cảnh báo</b></>}
             </p>
-            <SubmitButton pendingText="Đang lưu..." disabled={changedCount === 0} className="min-w-36">
+            <SubmitButton pendingText="Đang lưu..." {...(changedCount === 0 ? { disabled: true } : {})} className="min-w-36">
               Lưu tất cả{changedCount > 0 ? ` (${changedCount})` : ""}
             </SubmitButton>
           </div>

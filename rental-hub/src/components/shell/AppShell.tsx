@@ -13,21 +13,8 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-export function AppShell({
-  appName, user, nav, logoutAction, children,
-}: {
-  appName: string;
-  user: { name: string; roleLabel: string };
-  nav: ShellNavItem[];
-  logoutAction: () => Promise<void>;
-  children: ReactNode;
-}) {
-  const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  const items: ShellNavItem[] = [{ href: "/", label: "Tổng quan", icon: "dashboard", mobile: true }, ...nav];
-  const mobileItems = items.filter((i) => i.mobile).slice(0, 5);
-
-  const NavList = ({ onNavigate }: { onNavigate?: () => void }) => (
+function NavList({ items, pathname, onNavigate }: { items: ShellNavItem[]; pathname: string; onNavigate?: () => void }) {
+  return (
     <nav className="space-y-1">
       {items.map((it) => {
         const Icon = ICONS[it.icon];
@@ -49,13 +36,15 @@ export function AppShell({
       })}
     </nav>
   );
+}
 
-  const UserBox = () => (
+function UserBox({ user, logoutAction }: { user: { name: string; roleLabel: string }; logoutAction: () => Promise<void> }) {
+  return (
     <div className="border-t border-slate-200 p-3">
-      <div className="mb-2 px-1">
+      <Link href="/account" className="mb-2 block rounded-lg px-1 py-1 hover:bg-slate-50">
         <p className="truncate text-sm font-semibold text-slate-900">{user.name}</p>
-        <p className="truncate text-xs text-slate-500">{user.roleLabel}</p>
-      </div>
+        <p className="truncate text-xs text-slate-500">{user.roleLabel} · Tài khoản</p>
+      </Link>
       <form action={logoutAction}>
         <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">
           <LogOut className="size-4" /> Đăng xuất
@@ -63,6 +52,21 @@ export function AppShell({
       </form>
     </div>
   );
+}
+
+export function AppShell({
+  appName, user, nav, logoutAction, children,
+}: {
+  appName: string;
+  user: { name: string; roleLabel: string };
+  nav: ShellNavItem[];
+  logoutAction: () => Promise<void>;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const items: ShellNavItem[] = [{ href: "/", label: "Tổng quan", icon: "dashboard", mobile: true }, ...nav];
+  const mobileItems = items.filter((i) => i.mobile).slice(0, 5);
 
   return (
     <div className="min-h-dvh bg-slate-50">
@@ -72,8 +76,8 @@ export function AppShell({
           <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white"><Home className="size-4" /></span>
           <span className="text-base font-bold text-slate-900">{appName}</span>
         </Link>
-        <div className="flex-1 overflow-y-auto p-3"><NavList /></div>
-        <UserBox />
+        <div className="flex-1 overflow-y-auto p-3"><NavList items={items} pathname={pathname} /></div>
+        <UserBox user={user} logoutAction={logoutAction} />
       </aside>
 
       {/* Top bar mobile */}
@@ -96,8 +100,8 @@ export function AppShell({
               <span className="font-semibold">Menu</span>
               <button aria-label="Đóng menu" onClick={() => setOpen(false)} className="rounded-lg p-2 hover:bg-slate-100"><X className="size-5" /></button>
             </div>
-            <div className="flex-1 overflow-y-auto p-3"><NavList onNavigate={() => setOpen(false)} /></div>
-            <UserBox />
+            <div className="flex-1 overflow-y-auto p-3"><NavList items={items} pathname={pathname} onNavigate={() => setOpen(false)} /></div>
+            <UserBox user={user} logoutAction={logoutAction} />
           </div>
         </div>
       )}

@@ -15,7 +15,7 @@ import { BusinessError } from "@/core/errors";
 const ROOT = () => process.env.UPLOAD_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "uploads");
 const MAX_BYTES = 8 * 1024 * 1024;
 const ALLOWED: Record<string, string> = {
-  "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "application/pdf": "pdf",
+  "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "application/pdf": "pdf",
 };
 
 export async function saveAttachment(input: {

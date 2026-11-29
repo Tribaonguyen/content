@@ -56,7 +56,7 @@ async function crawl(role, email) {
     consoleErrors.length = 0;
     let status = 0;
     try {
-      const resp = await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 30000 });
+      const resp = await page.goto(BASE + path, { waitUntil: "load", timeout: 30000 });
       status = resp?.status() ?? 0;
     } catch (e) { fail(`[${role}] ${path} timeout/lỗi tải: ${e.message.split("\n")[0]}`); continue; }
     const body = await page.locator("body").innerText().catch(() => "");
@@ -80,15 +80,15 @@ async function securityProbes() {
   const browser = await chromium.launch();
   // Lấy 1 phòng + 1 tòa của GV01 bằng admin
   const { page: adminPage, ctx: adminCtx } = await login(browser, ROLES.admin);
-  await adminPage.goto(`${BASE}/buildings`, { waitUntil: "networkidle" });
+  await adminPage.goto(`${BASE}/buildings`, { waitUntil: "load" });
   const bLinks = await adminPage.$$eval("a[href^='/buildings/']", (as) => as.map((a) => ({ href: a.getAttribute("href"), text: a.innerText })));
   const gv = bLinks.find((l) => /GV01|Gò Vấp/i.test(l.text) && /^\/buildings\/[0-9a-f-]{36}$/.test(l.href));
   let roomHref = null, invoiceHref = null;
   if (gv) {
-    await adminPage.goto(BASE + gv.href, { waitUntil: "networkidle" });
+    await adminPage.goto(BASE + gv.href, { waitUntil: "load" });
     roomHref = await adminPage.$eval("a[href^='/rooms/']", (a) => a.getAttribute("href")).catch(() => null);
   }
-  await adminPage.goto(`${BASE}/invoices`, { waitUntil: "networkidle" }).catch(() => {});
+  await adminPage.goto(`${BASE}/invoices`, { waitUntil: "load" }).catch(() => {});
   const invs = await adminPage.$$eval("a[href^='/invoices/']", (as) => as.map((a) => ({ href: a.getAttribute("href"), text: a.closest("tr,li,div")?.innerText ?? "" }))).catch(() => []);
   invoiceHref = invs.find((i) => /GV01/.test(i.text) || /GV01/.test(i.href))?.href ?? null;
   await adminCtx.close();
@@ -96,13 +96,13 @@ async function securityProbes() {
   const { page } = await login(browser, ROLES.managerBM);
   for (const [label, href] of [["tòa GV01", gv?.href], ["phòng GV01", roomHref], ["hóa đơn GV01", invoiceHref]]) {
     if (!href) { console.log(`  · bỏ qua ${label} (không tìm thấy link)`); continue; }
-    const resp = await page.goto(BASE + href, { waitUntil: "networkidle" });
+    const resp = await page.goto(BASE + href, { waitUntil: "load" });
     const body = await page.locator("body").innerText();
     if ((resp?.status() ?? 0) === 200 && !/404|không tìm thấy|not found|could not be found/i.test(body)) fail(`[bảo mật] Quản lý BM mở được ${label}: ${href}`);
     else console.log(`  ✓ Quản lý BM bị chặn ${label}`);
   }
   const { page: inv } = await login(browser, ROLES.investorAP);
-  await inv.goto(`${BASE}/settings`, { waitUntil: "networkidle" });
+  await inv.goto(`${BASE}/settings`, { waitUntil: "load" });
   if (new URL(inv.url()).pathname.startsWith("/settings")) fail("[bảo mật] CĐT mở được /settings");
   else console.log("  ✓ CĐT bị chặn /settings");
   await browser.close();
@@ -119,16 +119,16 @@ async function screenshots() {
   for (const [role, kind, viewport] of shots) {
     const { page } = await login(browser, ROLES[role], viewport);
     const targets = [["dashboard", "/"], ["buildings", "/buildings"], ["billing", "/billing"], ["logbook", "/logbook"], ["tenants", "/tenants"], ["contracts", "/contracts"], ["invoices", "/invoices"]];
-    await page.goto(`${BASE}/buildings`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE}/buildings`, { waitUntil: "load" });
     const b = await page.$eval("a[href^='/buildings/']", (a) => a.getAttribute("href")).catch(() => null);
     if (b && /^\/buildings\/[0-9a-f-]{36}$/.test(b)) {
       targets.push(["building", b]);
-      await page.goto(BASE + b, { waitUntil: "networkidle" });
+      await page.goto(BASE + b, { waitUntil: "load" });
       const r = await page.$eval("a[href^='/rooms/']", (a) => a.getAttribute("href")).catch(() => null);
       if (r) targets.push(["room", r]);
     }
     for (const [name, href] of targets) {
-      await page.goto(BASE + href, { waitUntil: "networkidle" }).catch(() => {});
+      await page.goto(BASE + href, { waitUntil: "load" }).catch(() => {});
       await page.screenshot({ path: `${SHOTS}/${kind}-${name}.png`, fullPage: kind === "desktop" });
     }
   }
