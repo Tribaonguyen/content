@@ -50,7 +50,8 @@ describe("trang billing render được", () => {
     const { default: Page } = await import("@/app/(app)/billing/readings/page");
     const html = await render(Page({ searchParams: sp({ buildingId: gvId, period: "2026-11" }) }));
     expect(html).toContain("Chỉ số mới");
-    expect(html).toContain('inputMode="decimal"'.replace('inputMode', 'inputmode'));
+    expect(html).toContain('inputMode="decimal"');
+    expect(html).toContain('enterKeyHint="next"');
   });
 
   it("/billing/services (sửa)", async () => {

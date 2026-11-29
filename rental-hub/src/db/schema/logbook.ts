@@ -42,4 +42,5 @@ export const logbookEntries = pgTable("logbook_entries", {
   index("logbook_building_idx").on(t.buildingId, t.occurredAt),
   index("logbook_room_idx").on(t.roomId, t.occurredAt),
   index("logbook_status_idx").on(t.status),
+  index("logbook_ref_idx").on(t.refType, t.refId), // tra cứu nhật ký theo đối tượng gốc (HĐ, hóa đơn, mốc xử lý sự cố)
 ]);

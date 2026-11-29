@@ -119,6 +119,8 @@ export function computeInvoice(input: ComputeInvoiceInput): ComputeInvoiceResult
   for (const cs of input.contractServices) {
     const svc = svcById.get(cs.serviceId);
     if (!svc || svc.active === false) continue;
+    // Quy ước với module Hợp đồng: quantity = 0 nghĩa là dịch vụ đã TẮT cho HĐ này (kể cả dịch vụ theo đồng hồ)
+    if (cs.quantity === 0) continue;
     const unitPrice = cs.unitPrice ?? svc.unitPrice;
     let quantity: number;
     let meta: Record<string, unknown> | null = null;

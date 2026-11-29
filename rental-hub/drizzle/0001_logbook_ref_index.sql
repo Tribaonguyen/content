@@ -1,0 +1,1 @@
+CREATE INDEX "logbook_ref_idx" ON "logbook_entries" USING btree ("ref_type","ref_id");

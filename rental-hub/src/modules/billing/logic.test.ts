@@ -113,6 +113,14 @@ describe("computeInvoice", () => {
     expect(r.lines.map((l) => l.kind)).toEqual(["rent"]);
   });
 
+  it("dịch vụ bị tắt trong HĐ (quantity = 0) không tính tiền, kể cả điện theo đồng hồ và không đòi chỉ số", () => {
+    const r = ok(computeInvoice(base({
+      contractServices: [{ serviceId: SVC.dien.id, quantity: 0 }, { serviceId: SVC.net.id, quantity: 1 }],
+      readings: [],
+    })));
+    expect(r.lines.map((l) => l.serviceId ?? l.kind)).toEqual(["rent", SVC.net.id]);
+  });
+
   it("giá riêng theo HĐ ưu tiên hơn giá tòa", () => {
     const r = ok(computeInvoice(base({
       contractServices: [{ serviceId: SVC.dien.id, unitPrice: 3_500 }, { serviceId: SVC.net.id, unitPrice: 0 }],

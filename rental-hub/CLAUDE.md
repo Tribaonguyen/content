@@ -96,6 +96,13 @@ export async function createX(_prev: ActionResult, fd: FormData): Promise<Action
 - Phát hành ngày đầu tháng kế tiếp; hạn thanh toán = ngày `buildings.dueDay` của tháng kế tiếp.
 - Vào/ra giữa tháng & `buildings.prorateRent = true` → tiền phòng tính theo ngày: `round(rent × số ngày ở / số ngày trong tháng)`.
 - Dịch vụ theo HĐ nằm ở `contract_services` (tạo sẵn từ `services` của tòa khi lập HĐ; `unitPrice` null = dùng giá tòa).
+- `contract_services.quantity = 0` nghĩa là dịch vụ đã **tắt** cho HĐ đó (kể cả điện/nước theo đồng hồ) — không tính tiền, không đòi chỉ số.
+
+## Quy ước liên module khác
+- Mốc xử lý sự cố (bắt đầu/hoàn tất/mở lại/thêm ảnh) được ghi thành dòng con trong `logbook_entries` với `refType = "logbook_entry"`, `refId` = id nhật ký gốc, `isSystem = true`. Module khác đọc nhật ký phải loại các dòng này.
+- Lỗi Postgres bị Drizzle bọc trong `cause` → dùng `pgErrorCode(err)` (core/action.ts) để lấy mã (vd `23505` = trùng).
+- Kiểm tra quyền theo CĐT: `canAccessInvestor(user, investorId)` (core/scope.ts).
+- Người dùng tự đổi mật khẩu: `/account`.
 
 ## Kiểm thử & chạy
 - Logic thuần → `logic.ts` + `logic.test.ts`. Truy vấn/nghiệp vụ có CSDL → test tích hợp:

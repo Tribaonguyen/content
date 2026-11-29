@@ -8,17 +8,23 @@ import { cn } from "@/components/ui/cn";
 
 export type ShellNavItem = { href: string; label: string; icon: IconName; mobile?: boolean };
 
-function isActive(pathname: string, href: string) {
+function matches(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(href + "/");
 }
 
+/** Chỉ mục khớp DÀI NHẤT được sáng (vd /billing/readings không làm sáng cả /billing). */
+function activeHref(pathname: string, items: ShellNavItem[]) {
+  return items.filter((i) => matches(pathname, i.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+}
+
 function NavList({ items, pathname, onNavigate }: { items: ShellNavItem[]; pathname: string; onNavigate?: () => void }) {
+  const current = activeHref(pathname, items);
   return (
     <nav className="space-y-1">
       {items.map((it) => {
         const Icon = ICONS[it.icon];
-        const active = isActive(pathname, it.href);
+        const active = it.href === current;
         return (
           <Link
             key={it.href}
@@ -115,7 +121,7 @@ export function AppShell({
         style={{ gridTemplateColumns: `repeat(${mobileItems.length}, minmax(0, 1fr))` }}>
         {mobileItems.map((it) => {
           const Icon = ICONS[it.icon];
-          const active = isActive(pathname, it.href);
+          const active = it.href === activeHref(pathname, mobileItems) || (it.href !== "/" && matches(pathname, it.href) && !mobileItems.some((m) => m.href !== it.href && m.href.length > it.href.length && matches(pathname, m.href)));
           return (
             <Link key={it.href} href={it.href}
               className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-brand-700" : "text-slate-500")}>
