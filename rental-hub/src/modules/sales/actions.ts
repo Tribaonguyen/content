@@ -74,7 +74,7 @@ export async function addActivityAction(id: string, _prev: ActionResult, fd: For
   return done("Đã ghi hoạt động.");
 }
 
-export async function claimLeadAction(id: string, _prev: ActionResult, _fd: FormData): Promise<ActionResult> {
+export async function claimLeadAction(id: string): Promise<ActionResult> {
   const user = await requireUser();
   try {
     await claimLead(user, id);
@@ -118,7 +118,7 @@ export async function createHoldAction(_prev: ActionResult, fd: FormData): Promi
   return done("Đã giữ chỗ.");
 }
 
-export async function releaseHoldAction(holdId: string, _prev: ActionResult, _fd: FormData): Promise<ActionResult> {
+export async function releaseHoldAction(holdId: string): Promise<ActionResult> {
   const user = await requireUser();
   try {
     await releaseHold(user, holdId);
@@ -220,7 +220,7 @@ export async function updateCommissionAction(id: string, _prev: ActionResult, fd
   return done("Đã cập nhật hoa hồng.");
 }
 
-export async function markSignedAction(id: string, _prev: ActionResult, _fd: FormData): Promise<ActionResult> {
+export async function markSignedAction(id: string): Promise<ActionResult> {
   const user = await requireUser();
   try {
     await markDealSigned(user, id);

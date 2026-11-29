@@ -450,6 +450,8 @@ async function seedSalesDemo(
       commissionPct: 50, commissionAmount: Math.round(btRoom.listPrice * 0.5), salesShareAmount: Math.round(btRoom.listPrice * 0.5 * 0.6),
       salesId: ctx.sales1.id, closedAt: "2026-11-26", createdBy: ctx.sales1.id,
     });
+    // Đã nhận cọc → phòng chuyển "Đã cọc / giữ chỗ"
+    await db.update(s.rooms).set({ status: "reserved", availableFrom: null }).where(eq(s.rooms.id, btRoom.id));
   }
   const g01 = listings.find((l) => l.externalCode === "G01")!;
   await db.insert(s.deals).values({

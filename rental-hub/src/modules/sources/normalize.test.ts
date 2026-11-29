@@ -377,3 +377,28 @@ describe("Đọc dữ liệu đầu vào", () => {
     expect(parseGoogleSheetUrl("không phải link")).toBeNull();
   });
 });
+
+
+describe("chống nhiễu cột quận (hồi quy)", () => {
+  it("ô ghi chú nhiều dòng bị tách sai (dán không có ngoặc kép) không biến thành tên quận", () => {
+    const grid = [
+      ["Quận", "ĐỊA CHỈ", "MÃ PHÒNG", "GIÁ", "ĐẶC ĐIỂM", "THỜI GIAN", "Lưu Ý"],
+      ["Bình Thạnh", "77/12 Nguyễn Cửu Vân, BT", "601", "4.300.000 đ", "studio", "trống sẵn", "Hoa hồng 50%"],
+      ["ko pet"],
+      ["", "", "701", "5.900.000 đ", "1pn", "trống sẵn", ""],
+    ];
+    const res = normalizeGrid(grid, { importDate: "2026-11-29" });
+    const r701 = res.rows.find((r) => r.listing.externalCode === "701")!;
+    expect(r701.listing.districtOld).toBe("Bình Thạnh");
+    expect(r701.listing.address ?? "").not.toMatch(/ko pet/i);
+  });
+  it("quận lạ trong cột quận → cần duyệt, không tự nhận", () => {
+    const grid = [
+      ["Quận", "ĐỊA CHỈ", "MÃ PHÒNG", "GIÁ", "ĐẶC ĐIỂM"],
+      ["ko pet", "15 Đinh Bộ Lĩnh", "G05", "3.900.000", "duplex"],
+    ];
+    const res = normalizeGrid(grid, { importDate: "2026-11-29" });
+    expect(res.rows[0].action).toBe("review");
+    expect(res.rows[0].issues.join(" ")).toMatch(/Quận chưa có trong danh mục/);
+  });
+});

@@ -46,8 +46,14 @@ describe("Kho phòng bán hợp nhất", () => {
   it("dữ liệu thị trường: giá chốt + giá rao, ẩn nhóm ít mẫu với người không phải admin", async () => {
     const rows = await marketStats(await userByEmail(DEMO.investorAP), { groupBy: "district" });
     expect(rows.length).toBeGreaterThan(0);
-    const thin = rows.find((r) => r.closed.count > 0 && r.closed.count < 3);
-    if (thin) expect(thin.closed.median).toBeNull();
+    const thin = rows.filter((r) => r.closed.count > 0 && r.closed.count < 3);
+    for (const t of thin) {
+      // Không còn đại lượng nào suy ngược được giá chốt
+      expect(t.closed.median).toBeNull();
+      expect(t.closed.medianPerM2).toBeNull();
+      expect(t.closed.min).toBeNull();
+      expect(t.askingVsClosedPct).toBeNull();
+    }
     const adminRows = await marketStats(await userByEmail(DEMO.admin), { groupBy: "district" });
     expect(adminRows.some((r) => r.closed.median !== null)).toBe(true);
   });

@@ -9,7 +9,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { InfoList, PageHeader } from "@/components/ui/Page";
 import { ButtonLink } from "@/components/ui/Button";
 import { getItemFeedback, leadBrief, leadOptions, myActiveCollections } from "@/modules/sales/queries";
-import { describeFeatures, formatTime, one, type SearchParamsLike } from "@/modules/sales/logic";
+import { defaultViewingInput, describeFeatures, formatTime, one, type SearchParamsLike } from "@/modules/sales/logic";
 import { HoldBadge, PriceTag, SourceBadge, availabilityText } from "@/modules/sales/components/bits";
 import { AddToCollectionForm, DealForm, HoldForm, ReleaseHoldButton, ViewingForm } from "@/modules/sales/components/ItemActions";
 import { QuickShareButton } from "@/modules/sales/components/InventoryPicker";
@@ -38,6 +38,7 @@ export default async function InventoryItemPage(props: { params: Promise<{ kind:
   ]);
   const features = describeFeatures(item.features);
   const myHold = item.hold && (item.hold.salesId === user.id || viewAll);
+  const defaultAt = defaultViewingInput(new Date());
 
   return (
     <>
@@ -133,7 +134,7 @@ export default async function InventoryItemPage(props: { params: Promise<{ kind:
             <Card>
               <CardHeader title="Hẹn xem" />
               <CardBody>
-                {ctxLead ? <ViewingForm itemRef={ref} leadId={ctxLead.id} /> : <ViewingForm itemRef={ref} leads={leads} />}
+                {ctxLead ? <ViewingForm itemRef={ref} leadId={ctxLead.id} defaultAt={defaultAt} /> : <ViewingForm itemRef={ref} leads={leads} defaultAt={defaultAt} />}
               </CardBody>
             </Card>
           )}

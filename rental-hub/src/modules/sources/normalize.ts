@@ -688,6 +688,8 @@ export type RowFlags = {
   badCode: string | null;
   duplicateRows: number[];
   propertyHint: string | null;
+  /** Chữ trong ô quận không khớp danh mục quận (vd "ko pet" do ô nhiều dòng bị tách sai) */
+  districtUnknown?: string | null;
 };
 
 export type RowEdit = {
@@ -974,7 +976,8 @@ export function normalizeGrid(input: unknown[][], opts: NormalizeOptions): Norma
       if (!f || !["code", "price", "priceAlt"].includes(f)) {
         const v = filled[0].v;
         if (f === "address" || f === "building") { ctx.address = f === "address" ? v : ctx.address; ctx.building = f === "building" ? v : ctx.building; ctx.serviceFee = null; continue; }
-        if (f === "district" || canonicalDistrict(v)) { ctx.district = v; ctx.address = null; ctx.building = null; ctx.serviceFee = null; continue; }
+        if (canonicalDistrict(v)) { ctx.district = v; ctx.address = null; ctx.building = null; ctx.serviceFee = null; continue; }
+        if (f === "district") continue; // chữ lạ trong cột quận (vd dòng ghi chú bị tách) — không dùng làm quận
         if (f !== "note" && f !== "serviceFee") continue;
       }
     }
@@ -1057,7 +1060,9 @@ export function normalizeGrid(input: unknown[][], opts: NormalizeOptions): Norma
     // Địa chỉ / quận
     const addr = p.address ? parseAddress(p.address) : preAddr;
     if (!p.address && preAddr) infos.push("Địa chỉ lấy từ dòng mô tả tòa phía trên bảng");
-    const districtOld = (p.district ? canonicalDistrict(p.district) ?? prettyText(p.district) : null) ?? addr?.district ?? null;
+    const districtCanon = p.district ? canonicalDistrict(p.district) : null;
+    const districtOld = districtCanon ?? addr?.district ?? (p.district ? prettyText(p.district) : null);
+    const districtUnknown = p.district && !districtCanon && !addr?.district ? p.district : null;
     const wardCol = p.ward ? normalizeWard(p.ward) : null;
     const buildingName = p.building ? prettyText(p.building) : (!hasAddressCol ? building.buildingName : null) ?? addr?.street ?? null;
     const address = addr ? uniq([addr.street, addr.wardNew ?? addr.wardOld ?? wardCol, districtOld].filter((x): x is string => !!x)).join(", ") : null;
@@ -1141,6 +1146,7 @@ export function normalizeGrid(input: unknown[][], opts: NormalizeOptions): Norma
         flags: {
           priceRaw, roomTypeRaw: typeText || null, roomTypeKnown, dedupeBase, badCode: e.bad ? e.code : null, duplicateRows: [],
           propertyHint: building.propertyType,
+          districtUnknown,
         },
         issues: [],
         infos: [...infos],
@@ -1166,6 +1172,7 @@ export function listingIssues(row: Pick<NormalizedRow, "listing" | "flags">): st
   else if (l.price < 300_000 || l.price > 1_000_000_000) out.push(`Giá bất thường: ${formatVND(l.price)}`);
   if (!l.address && !l.buildingName) out.push("Thiếu địa chỉ");
   if (!l.districtOld) out.push("Không xác định được quận");
+  else if (f.districtUnknown && l.districtOld === prettyText(f.districtUnknown)) out.push(`Quận chưa có trong danh mục: "${f.districtUnknown.slice(0, 30)}" — kiểm tra lại`);
   if (!f.roomTypeKnown) out.push(`Loại phòng không rõ${f.roomTypeRaw ? ` ("${f.roomTypeRaw.slice(0, 30)}")` : ""} — tạm xếp ${ROOM_TYPES[l.roomType] ?? l.roomType}`);
   if (f.badCode) out.push(`Mã phòng bất thường: "${f.badCode.slice(0, 30)}"`);
   if (f.duplicateRows.length) out.push(`Mã trùng trong cùng file (dòng ${f.duplicateRows.join(", ")})`);

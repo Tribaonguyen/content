@@ -212,6 +212,12 @@ export function toLocalDateTimeInput(d: Date): string {
   return `${get("year")}-${get("month")}-${get("day")}T${hour}:${get("minute")}`;
 }
 
+/** Giờ hẹn xem mặc định: tròn giờ, sau hiện tại ~2 tiếng (giá trị ô datetime-local). */
+export function defaultViewingInput(now: Date): string {
+  const t = Math.ceil(now.getTime() / 3_600_000) * 3_600_000 + 2 * 3_600_000;
+  return toLocalDateTimeInput(new Date(t));
+}
+
 /** Date → "14:05" giờ VN. */
 export function formatTime(d: Date): string {
   return new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", hour12: false }).format(d);

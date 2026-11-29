@@ -19,7 +19,7 @@ import { formInput } from "./schemas";
 
 type DB = Awaited<ReturnType<typeof setupTestDb>>;
 let db: DB;
-let sales: SessionUser, sales2: SessionUser, managerAP: SessionUser, managerBM: SessionUser, admin: SessionUser, accountant: SessionUser;
+let sales: SessionUser, sales2: SessionUser, managerAP: SessionUser, managerBM: SessionUser, accountant: SessionUser;
 let bld: Record<string, string>;
 
 const leadInput = (o: Record<string, unknown>) => leadSchema.parse({ fullName: "Khách Thử", phone: "0911000000", ...o });
@@ -44,8 +44,8 @@ async function leadOf(name: string) {
 
 beforeAll(async () => {
   db = await setupTestDb();
-  [sales, sales2, managerAP, managerBM, admin, accountant] = await Promise.all([
-    userByEmail(DEMO.sales), userByEmail(DEMO.sales2), userByEmail(DEMO.managerAP), userByEmail(DEMO.managerBM), userByEmail(DEMO.admin), userByEmail(DEMO.accountant),
+  [sales, sales2, managerAP, managerBM, accountant] = await Promise.all([
+    userByEmail(DEMO.sales), userByEmail(DEMO.sales2), userByEmail(DEMO.managerAP), userByEmail(DEMO.managerBM), userByEmail(DEMO.accountant),
   ]);
   bld = Object.fromEntries((await db.select().from(buildings)).map((b) => [b.code, b.id]));
 }, 120_000);

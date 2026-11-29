@@ -9,7 +9,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { EmptyState, InfoList, PageHeader } from "@/components/ui/Page";
 import { ButtonLink } from "@/components/ui/Button";
 import { LabelBadge, Badge } from "@/components/ui/Badge";
-import { ACTIVITY_TYPES, featureLabel, one, type SearchParamsLike } from "@/modules/sales/logic";
+import { ACTIVITY_TYPES, defaultViewingInput, featureLabel, one, type SearchParamsLike } from "@/modules/sales/logic";
 import { getLeadDetail, listSalesPeople, suggestForLead } from "@/modules/sales/queries";
 import { updateLeadAction } from "@/modules/sales/actions";
 import { Budget, HoldBadge, ItemLink, StageBadge } from "@/modules/sales/components/bits";
@@ -196,7 +196,7 @@ export default async function LeadDetailPage(props: { params: Promise<{ id: stri
             <Card>
               <CardHeader title="Hẹn xem" />
               <CardBody>
-                {itemOpts.length ? <ViewingForm leadId={lead.id} items={itemOpts} /> : <p className="text-sm text-slate-500">Chưa có phòng gợi ý — tìm trong kho rồi hẹn xem từ trang phòng.</p>}
+                {itemOpts.length ? <ViewingForm leadId={lead.id} items={itemOpts} defaultAt={defaultViewingInput(new Date())} /> : <p className="text-sm text-slate-500">Chưa có phòng gợi ý — tìm trong kho rồi hẹn xem từ trang phòng.</p>}
               </CardBody>
             </Card>
           )}

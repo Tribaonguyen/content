@@ -1,4 +1,5 @@
 import type { ModuleManifest } from "@/core/modules";
+import { RoomSalesSection, SalesMonthWidget } from "./components/sections";
 
 /** Module SALE PHÒNG — sở hữu: /sales/**, /s/[token] (trang công khai gửi khách) */
 const manifest: ModuleManifest = {
@@ -10,8 +11,12 @@ const manifest: ModuleManifest = {
     { href: "/sales/inventory", label: "Kho phòng bán", icon: "store", permission: "sales.view", order: 16 },
     { href: "/sales/deals", label: "Chốt & hoa hồng", icon: "wallet", permission: "deal.view", order: 17 },
   ],
-  roomSections: [],
+  roomSections: [
+    { id: "sales.room-feedback", title: "Sale & phản hồi khách", order: 25, permission: "sales.view", Component: RoomSalesSection },
+  ],
   buildingSections: [],
-  dashboardWidgets: [],
+  dashboardWidgets: [
+    { id: "sales.month", title: "Sale tháng này", order: 15, permission: "sales.view", Component: SalesMonthWidget },
+  ],
 };
 export default manifest;

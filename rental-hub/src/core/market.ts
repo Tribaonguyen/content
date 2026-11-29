@@ -53,7 +53,12 @@ export async function marketStats(
 ): Promise<MarketRow[]> {
   const rows = aggregateMarket(await loadMarketPoints(), opts.groupBy ?? "district", { district: opts.district, zone: opts.zone, roomType: opts.roomType });
   if (user.role === "admin") return rows;
-  return rows.map((r) => (r.closed.count < MIN_SAMPLE ? { ...r, closed: { ...r.closed, hidden: true, p25: null, median: null, p75: null, min: null, max: null } } : r));
+  // Ẩn TOÀN BỘ đại lượng suy ra từ giá chốt (kể cả giá/m² và % chênh lệch — nếu không sẽ suy ngược được giá 1 phòng)
+  return rows.map((r) =>
+    r.closed.count > 0 && r.closed.count < MIN_SAMPLE
+      ? { ...r, askingVsClosedPct: null, closed: { ...r.closed, hidden: true, p25: null, median: null, p75: null, min: null, max: null, medianPerM2: null } }
+      : r,
+  );
 }
 
 /** Gợi ý giá thuê cho 1 loại phòng ở 1 khu vực (dùng cho Kế hoạch đầu tư, định giá phòng mới). */

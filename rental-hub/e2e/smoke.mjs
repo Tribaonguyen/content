@@ -36,7 +36,7 @@ const BAD_TEXT = /Application error|Unhandled Runtime Error|Internal Server Erro
 async function crawl(role, email) {
   console.log(`\n▶ ${role} (${email})`);
   const browser = await chromium.launch();
-  const { ctx, page } = await login(browser, email);
+  const { page } = await login(browser, email);
   const consoleErrors = [];
   page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text()); });
   page.on("pageerror", (e) => consoleErrors.push(String(e)));

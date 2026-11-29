@@ -2,13 +2,13 @@
 /**
  * Form thao tác trên mặt hàng / khách: giữ chỗ, nhả, hẹn xem, thêm vào bộ sưu tập, ghi nhận chốt.
  */
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { CalendarPlus, FilePlus2, FolderPlus, Handshake, Lock, Unlock } from "lucide-react";
 import { Field, FormGrid, Input, Select, Textarea } from "@/components/ui/Form";
 import { FormMessage, fieldError } from "@/components/ui/FormMessage";
 import { ButtonLink } from "@/components/ui/Button";
 import { formatVND, parseMoney } from "@/core/format";
-import { DEFAULT_SALES_SHARE_PCT, DEPOSIT_HOLDERS, HOLD_DEFAULT_HOURS, computeCommission, computeSalesShare, toLocalDateTimeInput } from "../logic";
+import { DEFAULT_SALES_SHARE_PCT, DEPOSIT_HOLDERS, HOLD_DEFAULT_HOURS, computeCommission, computeSalesShare } from "../logic";
 import { addToCollectionAction, createDealAction, createHoldAction, createViewingAction, releaseHoldAction } from "../actions";
 import { PendingButton, useActionForm } from "./form-kit";
 
@@ -54,13 +54,8 @@ export function ReleaseHoldButton({ holdId, label = "Nhả giữ chỗ" }: { hol
 }
 
 /** Hẹn xem: chọn khách (trang phòng) hoặc chọn phòng (trang khách). */
-export function ViewingForm({ itemRef, items, leadId, leads }: { itemRef?: string; items?: Opt[]; leadId?: string; leads?: Opt[] }) {
+export function ViewingForm({ itemRef, items, leadId, leads, defaultAt }: { itemRef?: string; items?: Opt[]; leadId?: string; leads?: Opt[]; defaultAt: string }) {
   const { state, pending, onSubmit } = useActionForm(createViewingAction, { resetOnSuccess: true });
-  const defaultAt = useMemo(() => {
-    const d = new Date(Date.now() + 2 * 3_600_000);
-    d.setMinutes(0, 0, 0);
-    return toLocalDateTimeInput(d);
-  }, []);
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       {itemRef && <input type="hidden" name="item" value={itemRef} />}

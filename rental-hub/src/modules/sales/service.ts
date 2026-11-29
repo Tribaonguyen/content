@@ -4,7 +4,7 @@
  */
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { and, desc, eq, gt, gte, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { getDb, type DB } from "@/db";
 import { buildings, rooms, users, auditLogs } from "@/db/schema/core";
 import { contracts } from "@/db/schema/customers";

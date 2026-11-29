@@ -12,14 +12,13 @@ import { toLocalDateTimeInput } from "../logic";
 import { PendingButton, useActionForm } from "./form-kit";
 
 export function PublicBookingForm({ token, itemRef, disabled }: { token: string; itemRef: string; disabled?: boolean }) {
-  const [open, setOpen] = useState(false);
+  const [defaultAt, setDefaultAt] = useState<string | null>(null); // null = form đang đóng
   const action = useMemo(() => publicBookingAction.bind(null, token), [token]);
   const { state, pending, onSubmit } = useActionForm(action);
-  const defaultAt = useMemo(() => {
-    const d = new Date(Date.now() + 24 * 3_600_000);
-    d.setHours(18, 0, 0, 0);
-    return toLocalDateTimeInput(d);
-  }, []);
+  const openForm = () => {
+    const tomorrow = toLocalDateTimeInput(new Date(Date.now() + 24 * 3_600_000)).slice(0, 10);
+    setDefaultAt(`${tomorrow}T18:00`); // mặc định 18:00 ngày mai (giờ VN)
+  };
 
   if (state?.ok) {
     return (
@@ -28,9 +27,9 @@ export function PublicBookingForm({ token, itemRef, disabled }: { token: string;
       </div>
     );
   }
-  if (!open) {
+  if (defaultAt === null) {
     return (
-      <Button type="button" size="lg" className="w-full" disabled={disabled} onClick={() => setOpen(true)}>
+      <Button type="button" size="lg" className="w-full" disabled={disabled} onClick={openForm}>
         <CalendarCheck className="size-5" /> {disabled ? "Phòng vừa có người đặt" : "Đặt lịch xem"}
       </Button>
     );

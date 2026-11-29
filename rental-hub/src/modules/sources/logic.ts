@@ -91,9 +91,10 @@ export function valuation(row: MarketRow | null, areaM2?: number | null, minClos
   const empty: Valuation = { basis: null, low: null, mid: null, high: null, count: 0, byArea: null, askingVsClosedPct: null };
   if (!row) return empty;
   const basis = usable(row.closed, minClosed) ? "closed" : usable(row.asking, 1) ? "asking" : null;
-  if (!basis) return { ...empty, askingVsClosedPct: row.askingVsClosedPct };
+  const diff = row.closed.hidden ? null : row.askingVsClosedPct;
+  if (!basis) return { ...empty, askingVsClosedPct: diff };
   const s = row[basis];
-  const perM2 = s.medianPerM2 ?? (basis === "closed" ? row.asking.medianPerM2 : null);
+  const perM2 = s.medianPerM2 ?? (basis === "closed" ? row.asking.medianPerM2 : null); // asking không dùng medianPerM2 của nhóm chốt bị ẩn
   return {
     basis,
     low: s.p25,
@@ -101,6 +102,10 @@ export function valuation(row: MarketRow | null, areaM2?: number | null, minClos
     high: s.p75,
     count: s.count,
     byArea: areaM2 && areaM2 > 0 && perM2 ? round50k(perM2 * areaM2) : null,
-    askingVsClosedPct: row.askingVsClosedPct,
+    askingVsClosedPct: diff,
   };
 }
+
+/** Đọc searchParams (Next 16: giá trị có thể là mảng). */
+export type SearchParams = Record<string, string | string[] | undefined>;
+export const first = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v)?.trim() || undefined;

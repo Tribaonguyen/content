@@ -36,6 +36,13 @@ async function connectPostgres(url: string, max: number) {
   // prepare: false để chạy được qua connection pooler (PgBouncer/Neon pooled)
   const client = postgres(url, { max, prepare: false, idle_timeout: 20, connect_timeout: 15 });
   const db = drizzle(client, { schema }) as unknown as DB;
+  // Drizzle đặt serializer "trong suốt" cho các kiểu ngày giờ (vì nó tự đổi Date → chuỗi cho tham số gắn cột).
+  // Nhưng Date truyền thẳng trong sql`...` (vd `created_at >= ${new Date()}`) sẽ lỗi với postgres-js, trong khi PGlite chạy được.
+  // → Chuyển Date thành ISO string ở tầng driver để 2 chế độ CSDL hành xử giống nhau.
+  const dateSafe = (v: unknown) => (v instanceof Date ? v.toISOString() : v);
+  for (const type of ["1184", "1082", "1083", "1114", "1182", "1185", "1115", "1231"]) {
+    (client.options.serializers as Record<string, (v: unknown) => unknown>)[type] = dateSafe;
+  }
   return { db, client };
 }
 

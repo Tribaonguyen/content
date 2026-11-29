@@ -517,7 +517,7 @@ export const listingSchema = z.object({
   depositMonths: z.preprocess((v) => (v === "" || v === undefined || v === null ? undefined : Number(String(v).replace(",", "."))),
     z.number({ error: "Số tháng cọc phải là số" }).min(0).max(24).optional()),
   serviceFeeNote: optText(1000),
-  status: statusSchema,
+  status: z.string({ error: "Chọn trạng thái" }).pipe(statusSchema),
   availableFrom: isoDate,
   commissionText: optText(100),
   commissionPct: optInt("Hoa hồng %", 0, 300),

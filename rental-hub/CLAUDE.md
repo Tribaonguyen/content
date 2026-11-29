@@ -112,6 +112,7 @@ export async function createX(_prev: ActionResult, fd: FormData): Promise<Action
 - **Không bao giờ** đưa `addressFull`, `floorPrice`, `contactNote`, `salesNote`, `commission*` ra trang công khai `/s/[token]` — chỉ `addressApprox`, giá, diện tích, đặc điểm, ảnh.
 - Phòng nội bộ trong kho bán chỉ gồm tòa `allowDistribution = true`, phòng `vacant`/`notice`, trong PHẠM VI của user.
 - Giá thị trường: "closed" = giá chốt HĐ thật; "asking" = giá rao. Nhóm < 3 mẫu giá chốt bị ẩn với người không phải admin.
+- **Trong `db.transaction(async (tx) => …)` chỉ dùng `tx`.** Gọi `getDb()` (kể cả gián tiếp qua `canAccessBuilding`, `logActivity` không truyền `tx`…) bên trong transaction sẽ TREO với PGlite (1 kết nối). Kiểm tra quyền/phạm vi TRƯỚC khi mở transaction; hàm phụ nhận `tx` làm tham số.
 
 ## Kiểm thử & chạy
 - Logic thuần → `logic.ts` + `logic.test.ts`. Truy vấn/nghiệp vụ có CSDL → test tích hợp:
