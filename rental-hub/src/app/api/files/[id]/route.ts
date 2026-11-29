@@ -14,7 +14,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/files/[id]">) {
   const db = await getDb();
   const [att] = await db.select().from(attachments).where(eq(attachments.id, id)).limit(1);
   if (!att || !(await canAccessBuilding(user, att.buildingId))) return new Response("Not found", { status: 404 });
-  const buf = await readAttachmentFile(att.storagePath);
+  const buf = await readAttachmentFile(att.storagePath ?? "");
   return new Response(new Uint8Array(buf), {
     headers: {
       "Content-Type": att.mimeType,
