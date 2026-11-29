@@ -301,7 +301,7 @@ export const addLineSchema = z.object({
   description: z.string({ error: "Nhập nội dung" }).trim().min(2, "Nhập nội dung (vd: Phí sửa khóa)").max(200, "Tối đa 200 ký tự"),
   amount: money("Số tiền", { min: 1 }),
 });
-export type AddLineInput = z.input<typeof addLineSchema>;
+export type AddLineInput = { invoiceId: string; kind: "other" | "discount"; description: string; amount: number | string };
 
 export async function addInvoiceLine(user: SessionUser, input: AddLineInput) {
   assertCan(user, "invoice.manage");
@@ -339,7 +339,7 @@ export const voidSchema = z.object({
   invoiceId: idSchema("Hóa đơn"),
   reason: optionalText(500),
 });
-export type VoidInput = z.input<typeof voidSchema>;
+export type VoidInput = { invoiceId: string; reason?: string | null };
 
 /** Hủy nháp, hoặc hủy hóa đơn đã phát hành (bắt buộc lý do, chỉ khi CHƯA có phiếu thu). */
 export async function voidInvoice(user: SessionUser, input: VoidInput) {
@@ -385,7 +385,15 @@ export const paymentSchema = z.object({
   reference: optionalText(100),
   note: optionalText(500),
 });
-export type PaymentInput = z.input<typeof paymentSchema>;
+export type PaymentInput = {
+  invoiceId: string;
+  amount: number | string;
+  method: string;
+  /** YYYY-MM-DD, mặc định hôm nay */
+  paidAt?: string | null;
+  reference?: string | null;
+  note?: string | null;
+};
 
 /** Ghi nhận thu tiền: insert phiếu thu + cập nhật đã thu/trạng thái trong 1 transaction. Không cho thu vượt số còn nợ. */
 export async function recordPayment(user: SessionUser, input: PaymentInput) {
@@ -446,7 +454,17 @@ export const serviceSchema = z.object({
   active: z.preprocess((v) => v === true || v === "on" || v === "true" || v === "1", z.boolean()),
   sortOrder: z.preprocess((v) => (v === undefined || v === null || v === "" ? 0 : Number(v)), z.number({ error: "Thứ tự phải là số" }).int("Thứ tự phải là số nguyên").min(0).max(999)),
 });
-export type ServiceInput = z.input<typeof serviceSchema>;
+export type ServiceInput = {
+  id?: string | null;
+  buildingId: string;
+  name: string;
+  code: string;
+  kind: string;
+  unit: string;
+  unitPrice: number | string;
+  active: boolean | string;
+  sortOrder?: number | string | null;
+};
 
 /** Thêm/sửa dịch vụ của tòa. Giá mới chỉ áp dụng cho hóa đơn lập sau. Audit khi tạo/đổi giá. */
 export async function saveService(user: SessionUser, input: ServiceInput) {

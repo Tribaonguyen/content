@@ -133,7 +133,7 @@ export async function saveServiceAction(_prev: ActionResult, fd: FormData): Prom
   try {
     const f = formToObject(fd);
     const row = await saveService(user, {
-      id: f.id, buildingId: f.buildingId ?? "", name: f.name ?? "", code: f.code ?? "", kind: (f.kind ?? "") as "metered",
+      id: f.id, buildingId: f.buildingId ?? "", name: f.name ?? "", code: f.code ?? "", kind: f.kind ?? "",
       unit: f.unit ?? "", unitPrice: f.unitPrice ?? "", active: f.active ?? "", sortOrder: f.sortOrder ?? "",
     });
     buildingId = row.buildingId;

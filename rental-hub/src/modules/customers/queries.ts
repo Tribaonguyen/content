@@ -1,6 +1,6 @@
 import "server-only";
 import {
-  and, asc, desc, eq, exists, inArray, isNotNull, isNull, like, lte, ne, notExists, or, sql, type SQL,
+  and, asc, desc, eq, exists, inArray, isNotNull, isNull, like, lte, notExists, or, sql, type SQL,
 } from "drizzle-orm";
 import { getDb } from "@/db";
 import { buildings, rooms } from "@/db/schema/core";
@@ -476,12 +476,4 @@ export async function getDashboardAttention(user: SessionUser, today = todayISO(
     .where(and(scope, await scopeFilter(user, tenants.buildingId), eq(tenants.tempResidenceStatus, "chua_dang_ky"), isNull(tenants.archivedAt)));
   const top = await listAttentionContracts(user, { limit: 5 }, today);
   return { expiring: counts?.expiring ?? 0, notice: counts?.notice ?? 0, tempMissing: temp?.n ?? 0, top };
-}
-
-/** Kiểm tra mã tòa có trong phạm vi (dùng cho link lọc). */
-export async function otherActiveContractCount(user: SessionUser, roomId: string, exceptId: string) {
-  const db = await getDb();
-  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(contracts)
-    .where(and(eq(contracts.roomId, roomId), activeOnly, ne(contracts.id, exceptId), await scopeFilter(user, contracts.buildingId)));
-  return r?.n ?? 0;
 }

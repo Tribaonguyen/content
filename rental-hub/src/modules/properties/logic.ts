@@ -1,8 +1,11 @@
 /**
  * Logic thuần của module Tòa nhà & Phòng (không phụ thuộc server/CSDL) — dùng được ở client, server và test.
  */
-import { ROOM_STATUSES, type RoomStatus } from "@/db/schema/core";
-import { ROOM_FEATURES } from "@/core/labels";
+import type { RoomStatus } from "@/db/schema/core";
+import { ROOM_FEATURES, ROOM_STATUS } from "@/core/labels";
+
+/** Danh sách trạng thái phòng (cùng thứ tự schema) — lấy từ labels để code client không kéo theo drizzle schema. */
+export const ROOM_STATUS_LIST = Object.keys(ROOM_STATUS) as RoomStatus[];
 
 /* ============================== Đếm trạng thái & lấp đầy ============================== */
 
@@ -21,7 +24,7 @@ export function countStatuses(rows: { status: RoomStatus }[]): StatusCounts {
 
 /** Cộng dồn n phòng có trạng thái `status` vào bộ đếm (dùng với kết quả GROUP BY). */
 export function addStatus(c: StatusCounts, status: RoomStatus, n: number) {
-  if (!(ROOM_STATUSES as readonly string[]).includes(status)) return c;
+  if (!ROOM_STATUS_LIST.includes(status)) return c;
   c[status] += n;
   c.total += n;
   return c;
@@ -31,7 +34,7 @@ export function sumCounts(list: StatusCounts[]): StatusCounts {
   const out = emptyCounts();
   for (const c of list) {
     out.total += c.total;
-    for (const s of ROOM_STATUSES) out[s] += c[s];
+    for (const s of ROOM_STATUS_LIST) out[s] += c[s];
   }
   return out;
 }

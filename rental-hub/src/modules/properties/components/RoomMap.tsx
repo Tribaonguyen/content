@@ -6,8 +6,8 @@ import { cn } from "@/components/ui/cn";
 import { toneTile } from "@/components/ui/Badge";
 import { ROOM_STATUS, ROOM_TYPES } from "@/core/labels";
 import { formatVNDShort } from "@/core/format";
-import { ROOM_STATUSES, type RoomStatus } from "@/db/schema/core";
-import { countStatuses, floorName, groupRoomsByFloor, normalizeText, roomTypeShort, shortDate } from "../logic";
+import type { RoomStatus } from "@/db/schema/core";
+import { ROOM_STATUS_LIST, countStatuses, floorName, groupRoomsByFloor, normalizeText, roomTypeShort, shortDate } from "../logic";
 import { toneDot } from "./tone";
 
 export type RoomMapItem = {
@@ -39,7 +39,7 @@ export function RoomMap({ rooms, initialStatus = "all" }: { rooms: RoomMapItem[]
 
   const chips: { key: Filter; label: string; n: number }[] = [
     { key: "all", label: "Tất cả", n: counts.total },
-    ...ROOM_STATUSES.map((s) => ({ key: s as Filter, label: ROOM_STATUS[s].label, n: counts[s] })),
+    ...ROOM_STATUS_LIST.map((s) => ({ key: s as Filter, label: ROOM_STATUS[s].label, n: counts[s] })),
   ];
 
   return (
@@ -109,7 +109,7 @@ export function RoomMap({ rooms, initialStatus = "all" }: { rooms: RoomMapItem[]
       {/* Chú thích màu */}
       <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-500">
         <span className="font-medium text-slate-600">Chú thích:</span>
-        {ROOM_STATUSES.map((s) => (
+        {ROOM_STATUS_LIST.map((s) => (
           <span key={s} className="inline-flex items-center gap-1.5">
             <span className={cn("size-3 rounded border", toneTile[ROOM_STATUS[s].tone])} />
             {ROOM_STATUS[s].label}
