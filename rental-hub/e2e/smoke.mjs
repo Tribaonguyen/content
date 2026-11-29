@@ -15,6 +15,7 @@ const ROLES = {
   accountant: "ketoan@demo.vn",
   technician: "kythuat@demo.vn",
   sales: "sales@demo.vn",
+  sales2: "sales2@demo.vn",
   investorAP: "cdt.anphat@demo.vn",
 };
 const failures = [];
@@ -101,6 +102,28 @@ async function securityProbes() {
     if ((resp?.status() ?? 0) === 200 && !/404|không tìm thấy|not found|could not be found/i.test(body)) fail(`[bảo mật] Quản lý BM mở được ${label}: ${href}`);
     else console.log(`  ✓ Quản lý BM bị chặn ${label}`);
   }
+  // Trang công khai /s/[token]: không cần đăng nhập, token sai → thông báo thân thiện, không lỗi 500
+  {
+    const ctx = await browser.newContext();
+    const pub = await ctx.newPage();
+    const resp = await pub.goto(`${BASE}/s/token-khong-ton-tai-123`, { waitUntil: "load" });
+    const body = await pub.locator("body").innerText();
+    if ((resp?.status() ?? 0) >= 500 || new URL(pub.url()).pathname.startsWith("/login")) fail(`[công khai] /s/<token sai> → HTTP ${resp?.status()} · ${pub.url()}`);
+    else if (BAD_TEXT.test(body)) fail("[công khai] /s/<token sai> hiển thị lỗi");
+    else console.log("  ✓ /s/<token sai> trả trang thân thiện, không đòi đăng nhập");
+    await ctx.close();
+  }
+  // Sale không vào được trang quản trị nguồn nhà ngoài / đầu tư
+  {
+    const { page: sp, ctx } = await login(browser, ROLES.sales);
+    for (const path of ["/sources", "/investment", "/settings"]) {
+      await sp.goto(BASE + path, { waitUntil: "load" });
+      if (new URL(sp.url()).pathname.startsWith(path)) fail(`[bảo mật] Sale mở được ${path}`);
+      else console.log(`  ✓ Sale bị chặn ${path}`);
+    }
+    await ctx.close();
+  }
+
   const { page: inv } = await login(browser, ROLES.investorAP);
   await inv.goto(`${BASE}/settings`, { waitUntil: "load" });
   if (new URL(inv.url()).pathname.startsWith("/settings")) fail("[bảo mật] CĐT mở được /settings");
