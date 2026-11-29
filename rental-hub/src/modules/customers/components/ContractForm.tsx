@@ -35,12 +35,16 @@ function MoneyHint({ raw }: { raw: string }) {
 }
 
 export function ContractForm({
-  room, services, tenantOptions, today,
+  room, services, tenantOptions, today, defaultRent, defaultDeposit,
 }: {
   room: ContractRoomInfo;
   services: ServiceOption[];
   tenantOptions: TenantOption[];
+  /** Ngày hôm nay (giờ VN) tính ở server — không dùng new Date() ở client để tránh lệch hydration. */
   today: string;
+  /** Giá trị mặc định ô tiền, đã định dạng sẵn ở server. */
+  defaultRent: string;
+  defaultDeposit: string;
 }) {
   const { state, pending, onSubmit } = useActionForm(createContractAction);
   const err = (k: string) => fieldError(state, k);
@@ -53,8 +57,8 @@ export function ContractForm({
   const [newOccupants, setNewOccupants] = useState<PersonDraft[]>([]);
   const [startDate, setStartDate] = useState(today);
   const [termMonths, setTermMonths] = useState("12");
-  const [rent, setRent] = useState(formatVND(room.listPrice, false));
-  const [deposit, setDeposit] = useState(formatVND(room.depositAmount, false));
+  const [rent, setRent] = useState(defaultRent);
+  const [deposit, setDeposit] = useState(defaultDeposit);
   const [occupantsInput, setOccupantsInput] = useState<string | null>(null);
   const [confirmOver, setConfirmOver] = useState(false);
   const [lines, setLines] = useState<ServiceLine[]>(() =>

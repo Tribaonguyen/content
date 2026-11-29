@@ -18,11 +18,15 @@ export function NoticeBadge() {
   return <Badge tone="orange">Đã báo trả</Badge>;
 }
 
+/**
+ * Dùng <span> (không phải <p>): khối này hay được đặt trong CardHeader.description vốn đã là <p>.
+ * <p> lồng <p> là HTML sai → trình duyệt tự đóng thẻ → lỗi hydration #418 (chỉ gặp với user bị che dữ liệu).
+ */
 export function MaskedHint({ className }: { className?: string }) {
   return (
-    <p className={cn("flex items-center gap-1.5 text-xs text-slate-500", className)}>
-      <EyeOff className="size-3.5" /> SĐT, CCCD, địa chỉ thường trú đã được che theo phân quyền.
-    </p>
+    <span className={cn("flex items-center gap-1.5 text-xs text-slate-500", className)}>
+      <EyeOff className="size-3.5 shrink-0" /> SĐT, CCCD, địa chỉ thường trú đã được che theo phân quyền.
+    </span>
   );
 }
 

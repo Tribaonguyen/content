@@ -212,12 +212,15 @@ export async function seedDemo(db: DB) {
         }));
       await db.insert(s.contractServices).values(csRows);
 
+      const reservedNow = scenario === "reserved";
       await db.insert(s.logbookEntries).values({
-        buildingId: b.id, roomId: room.id, category: "move_in", isSystem: true,
-        title: `Nhận phòng: ${primary.fullName}${occupants > 1 ? ` (+${occupants - 1} người)` : ""}`,
+        buildingId: b.id, roomId: room.id, category: reservedNow ? "note" : "move_in", isSystem: true,
+        title: reservedNow
+          ? `Đặt cọc giữ phòng: ${primary.fullName} (vào ở ${startDate.slice(8, 10)}/${startDate.slice(5, 7)})`
+          : `Nhận phòng: ${primary.fullName}${occupants > 1 ? ` (+${occupants - 1} người)` : ""}`,
         content: `Hợp đồng ${contract.code} · tiền phòng ${rent.toLocaleString("vi-VN")} ₫ · cọc ${rent.toLocaleString("vi-VN")} ₫`,
         refType: "contract", refId: contract.id, createdBy: mgrAP.id,
-        occurredAt: new Date(`${startDate}T09:00:00+07:00`),
+        occurredAt: reservedNow ? new Date("2026-11-22T10:00:00+07:00") : new Date(`${startDate}T09:00:00+07:00`),
       });
 
       if (scenario === "reserved") continue; // chưa vào ở → chưa có chỉ số/hóa đơn

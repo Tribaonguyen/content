@@ -94,6 +94,8 @@ export default async function NewContractPage(props: { searchParams: Promise<Rec
           )}
           <ContractForm
             today={todayISO()}
+            defaultRent={formatVND(room.listPrice, false)}
+            defaultDeposit={formatVND(room.depositAmount, false)}
             room={{
               id: room.id, code: room.code, listPrice: room.listPrice, depositAmount: room.depositAmount,
               maxOccupants: room.maxOccupants, buildingCode: building.code, buildingName: building.name,
