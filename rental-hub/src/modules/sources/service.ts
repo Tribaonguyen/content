@@ -279,10 +279,22 @@ export async function reanalyzeImportBatch(user: SessionUser, batchId: string, i
   const inp = reanalyzeSchema.parse(input);
   const b = await loadPreviewBatch(batchId);
   const old = readMeta(b.mapping);
+  const headerOverride = inp.headerRow !== undefined ? inp.headerRow : old.headerOverride;
+  let overrides = old.overrides;
+  if (headerOverride !== old.headerOverride) overrides = {}; // đổi dòng header → dò lại mapping từ đầu
+  else if (inp.mapping !== undefined) {
+    // Chỉ lưu cột khác với kết quả tự nhận diện
+    const autoCols = normalizeGrid(old.grid, { importDate: old.importDate, headerRow: headerOverride }).columns;
+    overrides = {};
+    for (const [k, v] of Object.entries(inp.mapping)) {
+      const autoField = autoCols[Number(k)]?.field ?? null;
+      if (autoCols[Number(k)] && v !== autoField) overrides[k] = v as FieldKey | null;
+    }
+  }
   const next: BatchMeta = {
     ...old,
-    headerOverride: inp.headerRow !== undefined ? inp.headerRow : old.headerOverride,
-    overrides: inp.mapping !== undefined ? (inp.mapping as Record<string, FieldKey | null>) : old.overrides,
+    headerOverride,
+    overrides,
     options: {
       includeRented: inp.includeRented ?? old.options.includeRented,
       defaultRoomType: inp.defaultRoomType !== undefined ? inp.defaultRoomType ?? null : old.options.defaultRoomType,

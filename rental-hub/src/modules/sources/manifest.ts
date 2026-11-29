@@ -1,4 +1,5 @@
 import type { ModuleManifest } from "@/core/modules";
+import { SourcesWidget } from "./components/SourcesWidget";
 
 /** Module NGUỒN NHÀ NGOÀI & THỊ TRƯỜNG — sở hữu: /sources/**, /market */
 const manifest: ModuleManifest = {
@@ -11,6 +12,8 @@ const manifest: ModuleManifest = {
   ],
   roomSections: [],
   buildingSections: [],
-  dashboardWidgets: [],
+  dashboardWidgets: [
+    { id: "sources.overview", title: "Nguồn nhà ngoài", order: 25, permission: "source.manage", Component: SourcesWidget },
+  ],
 };
 export default manifest;
