@@ -17,7 +17,7 @@ import { cn } from "@/components/ui/cn";
 
 type Action = (prev: ActionResult, fd: FormData) => Promise<ActionResult>;
 
-export function useSubmitAction(action: Action) {
+export function useSubmitAction(action: Action, transform?: (fd: FormData) => void) {
   const [state, dispatch, actionPending] = useActionState(action, null);
   const [transitionPending, startTransition] = useTransition();
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -26,6 +26,7 @@ export function useSubmitAction(action: Action) {
     const confirmText = submitter?.dataset.confirm;
     if (confirmText && !window.confirm(confirmText)) return;
     const fd = new FormData(e.currentTarget, submitter);
+    transform?.(fd);
     startTransition(() => dispatch(fd));
   };
   return { state, onSubmit, pending: actionPending || transitionPending };

@@ -1215,9 +1215,9 @@ export function applyRowEdit(row: NormalizedRow, edit: RowEdit): NormalizedRow {
     l.districtOld = d ? canonicalDistrict(d) ?? prettyText(d) : null;
   }
   if ("externalCode" in edit) {
-    const c = (edit.externalCode ?? "").trim();
-    l.externalCode = c || null;
-    row.flags.badCode = null;
+    const c = (edit.externalCode ?? "").trim() || null;
+    if (c !== l.externalCode) row.flags.badCode = null;
+    l.externalCode = c;
   }
   row.edit = { ...row.edit, ...edit };
   return row;

@@ -66,25 +66,37 @@ export function MappingForm({
 }
 
 export function RowEditForm({
-  rowId, price, roomType, districtOld, externalCode, action,
+  rowId, price, roomType, roomTypeKnown, districtOld, externalCode, action,
 }: {
   rowId: string;
   price: number | null;
   roomType: string;
+  roomTypeKnown: boolean;
   districtOld: string | null;
   externalCode: string | null;
   action: "auto" | "import" | "skip";
 }) {
-  const { state, onSubmit, pending } = useSubmitAction(updateRowAction);
+  const initial: Record<string, string> = {
+    price: price !== null ? formatVND(price, false) : "",
+    roomType: roomTypeKnown ? roomType : "",
+    districtOld: districtOld ?? "",
+    externalCode: externalCode ?? "",
+    action,
+  };
+  // Chỉ gửi ô đã đổi → sửa tay không ghi đè các trường khác khi phân tích lại
+  const { state, onSubmit, pending } = useSubmitAction(updateRowAction, (fd) => {
+    for (const [k, v] of Object.entries(initial)) if (String(fd.get(k) ?? "").trim() === v) fd.delete(k);
+  });
   return (
     <form onSubmit={onSubmit} className="space-y-2">
       <input type="hidden" name="rowId" value={rowId} />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <Field label="Giá" htmlFor={`p-${rowId}`}>
-          <Input id={`p-${rowId}`} name="price" defaultValue={price !== null ? formatVND(price, false) : ""} placeholder="4tr1" className="h-9 tabular-nums" autoComplete="off" />
+          <Input id={`p-${rowId}`} name="price" defaultValue={initial.price} placeholder="4tr1" className="h-9 tabular-nums" autoComplete="off" />
         </Field>
         <Field label="Loại phòng" htmlFor={`t-${rowId}`}>
-          <Select id={`t-${rowId}`} name="roomType" defaultValue={roomType} className="h-9">
+          <Select id={`t-${rowId}`} name="roomType" defaultValue={initial.roomType} className="h-9">
+            {!roomTypeKnown && <option value="">Chưa rõ (đang tạm: {ROOM_TYPES[roomType] ?? roomType})</option>}
             {Object.entries(ROOM_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </Select>
         </Field>
