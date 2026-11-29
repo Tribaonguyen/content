@@ -1,4 +1,5 @@
 import type { ModuleManifest } from "@/core/modules";
+import { OccupancyWidget } from "./components/OccupancyWidget";
 
 /** Module TÒA NHÀ & PHÒNG — sở hữu: /buildings/**, /rooms/** */
 const manifest: ModuleManifest = {
@@ -10,6 +11,8 @@ const manifest: ModuleManifest = {
   ],
   roomSections: [],
   buildingSections: [],
-  dashboardWidgets: [],
+  dashboardWidgets: [
+    { id: "properties.occupancy", title: "Tình trạng phòng", order: 10, permission: "room.view", width: "full", Component: OccupancyWidget },
+  ],
 };
 export default manifest;
